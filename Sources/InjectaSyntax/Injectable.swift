@@ -43,6 +43,8 @@ public enum InjectableReader {
     }
     let (dependencies, problems) = initializerDependencies(decl, kind: kind)
     guard let dependencies else { return (nil, problems) }
+    let isolation = dependencies.compactMap { $0.isolationProblem(in: decl.attributes.globalActor) }
+    if !isolation.isEmpty { return (nil, problems + isolation) }
     let model = InjectableModel(
       typeName: name.trimmedDescription,
       access: decl.modifiers.accessPrefix,

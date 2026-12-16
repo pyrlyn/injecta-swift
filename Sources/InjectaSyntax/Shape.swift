@@ -1,16 +1,17 @@
-// `Lazy<T>` and `() -> T`: the shapes a dependency takes when it is read later rather than while
-// the dependent value is built.
+// `Lazy<T>`, `LocalLazy<T>` and `() -> T`: the shapes a dependency takes when it is read later
+// rather than while the dependent value is built.
 
 import SwiftSyntax
 
 /// What a parameter or stored-property type means as a container entry.
 public struct DependencyShape {
-  /// The entry's type. `Lazy<T>` and `() -> T` unwrap to `T`.
+  /// The entry's type. `Lazy<T>`, `LocalLazy<T>` and `() -> T` unwrap to `T`.
   public var type: String
   public var wrap: DependencyWrap
   public var sendableFactory: Bool
 
-  /// `Lazy<T>` (or `Injecta.Lazy<T>`) and a synchronous non-throwing `() -> T` are deferred.
+  /// `Lazy<T>` (or `Injecta.Lazy<T>`), `LocalLazy<T>` and a synchronous non-throwing `() -> T` are
+  /// deferred.
   /// `@Sendable` on the function is remembered so the generated closure can match. Anything else,
   /// including `() async -> T` and `() throws -> T`, is a direct dependency of the written type:
   /// the container has no async or throwing entries.
@@ -26,8 +27,10 @@ public struct DependencyShape {
       return DependencyShape(
         type: function.returnClause.type.trimmedDescription, wrap: .factory, sendableFactory: sendable)
     }
-    if let argument = lazyArgument(peeled) {
-      return DependencyShape(type: argument, wrap: .lazy, sendableFactory: false)
+    for (name, wrap) in [("Lazy", DependencyWrap.lazy), ("LocalLazy", .localLazy)] {
+      if let argument = genericArgument(of: peeled, named: name) {
+        return DependencyShape(type: argument, wrap: wrap, sendableFactory: false)
+      }
     }
     return DependencyShape(type: type.trimmedDescription, wrap: .direct, sendableFactory: false)
   }
@@ -47,12 +50,12 @@ private func peel(_ type: TypeSyntax, sendable: inout Bool) -> TypeSyntax {
   return current
 }
 
-/// The single generic argument of a type named `Lazy`, or `nil` when `type` is not one.
-private func lazyArgument(_ type: TypeSyntax) -> String? {
+/// The single generic argument of a type named `name`, or `nil` when `type` is not one.
+private func genericArgument(of type: TypeSyntax, named name: String) -> String? {
   let arguments: GenericArgumentListSyntax?
-  if let simple = type.as(IdentifierTypeSyntax.self), simple.name.text == "Lazy" {
+  if let simple = type.as(IdentifierTypeSyntax.self), simple.name.text == name {
     arguments = simple.genericArgumentClause?.arguments
-  } else if let member = type.as(MemberTypeSyntax.self), member.name.text == "Lazy" {
+  } else if let member = type.as(MemberTypeSyntax.self), member.name.text == name {
     arguments = member.genericArgumentClause?.arguments
   } else {
     return nil

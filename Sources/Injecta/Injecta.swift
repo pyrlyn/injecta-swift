@@ -59,9 +59,9 @@ public protocol Container {
 ///
 /// The container calls the initializer marked `@Inject`, else the only initializer, else a
 /// struct's memberwise initializer. Each argument label without a default value is an entry the
-/// container must provide under that name. A `Lazy<T>` or `() -> T` parameter reads entry `T`
-/// later (not an edge). Generates a nested `Needs` protocol (one `var` per label),
-/// `init(injecting:)`, `injectaDependencies` and `injectaDeferred`.
+/// container must provide under that name. A `Lazy<T>`, `LocalLazy<T>` or `() -> T`
+/// parameter reads entry `T` later (not an edge). Generates a nested `Needs` protocol
+/// (one `var` per label), `init(injecting:)`, `injectaDependencies` and `injectaDeferred`.
 @attached(extension, conformances: Injectable, names: named(Needs), named(init(injecting:)), named(injectaDependencies), named(injectaDeferred))
 public macro Injectable() = #externalMacro(module: "InjectaMacros", type: "InjectableMacro")
 

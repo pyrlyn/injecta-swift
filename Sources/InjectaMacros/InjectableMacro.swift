@@ -25,9 +25,9 @@ public struct InjectableMacro: ExtensionMacro {
     let deferred = model.dependencies.filter(\.deferred).map { "\"\($0.label)\"" }
     let arguments = model.dependencies.map { passed($0) }.joined(separator: ", ")
     let initializer = model.kind == .class ? "convenience init" : "init"
-    // A `@Sendable` factory captures its source. `Needs: Sendable` makes that source Sendable,
-    // including the `any Needs` a debug build casts to when the conformance might be missing.
-    let sendableNeeds = model.dependencies.contains(where: \.sendableFactory)
+    // A `Lazy` or `@Sendable` factory captures its source. `Needs: Sendable` makes that source
+    // Sendable, including the `any Needs` a debug build casts to when the conformance might be missing.
+    let sendableNeeds = model.dependencies.contains(where: \.capturesSendably)
     let needsProtocol = sendableNeeds ? "Needs: Sendable" : "Needs"
     let generic = sendableNeeds ? "<Source: Needs & Sendable>" : ""
     let needsType = generic.isEmpty ? "some Needs" : "Source"
@@ -62,6 +62,8 @@ private func passed(_ dependency: Dependency) -> String {
     return "\(label): needs.\(label)"
   case .lazy:
     return "\(label): Injecta.Lazy { needs.\(label) }"
+  case .localLazy:
+    return "\(label): Injecta.LocalLazy { needs.\(label) }"
   case .factory:
     let body = dependency.sendableFactory ? "@Sendable in needs.\(label)" : "needs.\(label)"
     return "\(label): { \(body) }"

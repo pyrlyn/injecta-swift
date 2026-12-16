@@ -115,6 +115,28 @@ final class InjectableMacroTests: XCTestCase {
         """)
   }
 
+  func testLazyAloneRequiresASendableSource() {
+    let expanded = expand("@Injectable final class Left { init(right: Lazy<Right>) {} }")
+    XCTAssertTrue(expanded.contains("protocol Needs: Sendable"), expanded)
+    XCTAssertTrue(expanded.contains("<Source: Needs & Sendable>(injecting needs: Source)"), expanded)
+  }
+
+  func testLocalLazyIsDeferredWithoutASendableSource() {
+    let expanded = expand(
+      "@MainActor @Injectable final class Holder { init(model: LocalLazy<Model>) {} }")
+    let squeezed = expanded.filter { !$0.isWhitespace }
+    XCTAssertTrue(squeezed.contains("self.init(model:Injecta.LocalLazy{needs.model})"), expanded)
+    XCTAssertTrue(squeezed.contains("varmodel:Model{get}"), expanded)
+    XCTAssertTrue(expanded.contains("injectaDeferred: [String] = [\"model\"]"), expanded)
+    XCTAssertFalse(expanded.contains("Needs: Sendable"), expanded)
+  }
+
+  func testLazyInAGlobalActorTypeIsAnError() {
+    XCTAssertEqual(
+      expandDiagnostics("@MainActor @Injectable final class Holder { init(model: Lazy<Model>) {} }"),
+      ["`Lazy<Model>` is read from any isolation, but 'model' belongs to @MainActor: use `LocalLazy<Model>`"])
+  }
+
   func testTwoUnmarkedInitializersAreAnError() {
     assertMacroExpansion(
       """

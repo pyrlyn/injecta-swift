@@ -116,6 +116,25 @@ final class ContainerMacroTests: XCTestCase {
     XCTAssertTrue(diagnostics.isEmpty, "\(diagnostics)")
   }
 
+  func testLazyInAGlobalActorProviderIsAnErrorAndLocalLazyIsNot() {
+    func container(_ lazy: String) -> String {
+      """
+      @MainActor @Container
+      final class UI {
+        @Provides(.singleton) func makeA(b: \(lazy)<Int>) -> Int { b.value }
+        @Provides(.singleton) func makeB(a: Int) -> Int { a }
+      }
+      """
+    }
+    XCTAssertEqual(
+      expandDiagnostics(container("Lazy")),
+      ["`Lazy<Int>` is read from any isolation, but 'b' belongs to @MainActor: use `LocalLazy<Int>`"])
+    XCTAssertEqual(expandDiagnostics(container("LocalLazy")), [])
+    let expanded = expand(container("LocalLazy"))
+    XCTAssertTrue(
+      expanded.filter { !$0.isWhitespace }.contains("self.makeA(b:Injecta.LocalLazy{self.b})"), expanded)
+  }
+
   func testAFactoryProviderIsPassedAClosure() {
     let expanded = expand(
       """
