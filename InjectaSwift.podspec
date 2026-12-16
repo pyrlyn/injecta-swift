@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
     dependencies at compile time. There is no registry on the resolve path.
   DESC
   s.homepage = 'https://github.com/pyrlyn/injecta-swift'
-  s.license = { :type => 'All rights reserved', :text => 'Copyright 2026 pyrlyn. No license has been granted yet.' }
+  s.license = { :type => 'Apache-2.0', :file => 'LICENSE' }
   s.author = 'pyrlyn'
   s.source = { :git => 'https://github.com/pyrlyn/injecta-swift.git', :tag => s.version.to_s }
 
