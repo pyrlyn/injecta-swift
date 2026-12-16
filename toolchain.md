@@ -4,11 +4,14 @@
 | --- | --- | --- | --- |
 | Xcode 27 / Swift 6.4 | Mac App Store | Build, test, macros | https://developer.apple.com/xcode/ |
 | Swift 6.4.0 Linux | `swift:6.4.0-noble` | CI on Ubuntu 24.04 | https://hub.docker.com/_/swift |
+| CUE 0.18.0 | `mise install` (pinned in `mise.toml`) | Generate `.github/workflows/*.yml` from `ci/ci.cue` (docs/ci.md) | https://cuelang.org/ |
 
 ## CI
 
 `.github/workflows/ci.yml` runs `swift build` and `swift test` (docs freshness is `DocsTests`)
-on the `xcode-27` GitHub-hosted runner and in `swift:6.4.0-noble`. `macos-latest` is the macOS 26
+on the `xcode-27` GitHub-hosted runner and in `swift:6.4.0-noble`.
+Both workflow files are generated from `ci/ci.cue` (`mise run ci:gen`); the `ci-config` job checks
+that the committed YAML is current (see [docs/ci.md](docs/ci.md)). `macos-latest` is the macOS 26
 image and its default Xcode is 26, so the macOS job does not use that label.
 
 ## SwiftPM

@@ -6,8 +6,11 @@ calls, so reading an entry is a property read. A build-tool plugin checks the wh
 files. It reports a missing entry, a dependency cycle or a scope violation as a compile error at
 the line that causes it. This is the Swift counterpart of the Rust crate `injecta`.
 
-Status: experimental, local package (no remote yet). Requires Swift 6.2+ (developed with
-Xcode 27 / Swift 6.4) on macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2.
+Status: experimental. Developed with Xcode 27 / Swift 6.4. The SwiftPM manifest declares
+tools version 6.2; the pinned SwiftSyntax 604 dependency and full package compatibility with
+Swift 6.2 and 6.3 are checked separately by the manually triggered Older Swift compatibility
+workflow. The manifest floor alone does not establish that those toolchains can build the package.
+Deployment targets: macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2.
 
 ```swift
 import Injecta
@@ -56,6 +59,7 @@ let test = AppGraph(config: .test, overrides: .init(logger: SilentLogger()))
 Docs:
 
 - [GUIDE.md](GUIDE.md): the full guide.
+- [TESTING.md](TESTING.md): test-only overrides, deterministic stubs and spies.
 - [AGENTS.md](AGENTS.md): rules for coding agents. `CLAUDE.md` is a symlink to it.
 - [llms.txt](llms.txt) and [llms-full.txt](llms-full.txt): generated from GUIDE.md and AGENTS.md
   by `INJECTA_BLESS=1 swift test --filter DocsTests`. A test fails if they go stale.
@@ -65,6 +69,7 @@ Docs:
 | Target | Kind | Role |
 | --- | --- | --- |
 | `Injecta` | library | Runtime (`Once`, `Container`, `Injectable`, `Provision`) and the macro declarations |
+| `InjectaTesting` | optional test library | Validate required overrides before construction; record calls and stub results |
 | `InjectaGraph` | library | Graph model and checks (missing, cycle, captive), DOT export; no dependencies |
 | `InjectaSyntax` | library (internal use) | Reads declarations into the model; used by `injecta-check` |
 | `InjectaMacros` | macro | `@Injectable`, `@Inject`, `@Container`, `@Singleton`, `@Transient`, `@Provides`, `@Forward`; compiles the same reader via the `Reader` symlink |
@@ -161,6 +166,9 @@ was added, gave Injecta numbers within 16% of these. Raw output: [Benchmarks/res
 
 **Resolve time** (ns per operation, median of 15 runs, release):
 
+![Resolve time per operation, Injecta and other Swift DI libraries](Benchmarks/charts/resolve-time.svg)
+
+
 | case | manual | Injecta | swift-dependencies | Factory | Swinject | Resolver |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | singleton (cached) | 0.8 | 4.1 | 565 | 629 | 699 | 150 |
@@ -181,6 +189,9 @@ Notes on what these numbers mean:
   shared singletons, which every library pays as well.
 
 **Clean release build time and stripped binary size** of the `size-*` executables:
+
+![Stripped binary size, Injecta and other Swift DI libraries](Benchmarks/charts/binary-size.svg)
+
 
 | library | stripped size (bytes) | delta vs manual (bytes) | clean build (s) |
 | --- | ---: | ---: | ---: |
@@ -207,6 +218,23 @@ Notes on what these numbers mean:
   Whether `--build-system native` uses the prebuilt was not checked.
 - The swift-dependencies row uses only the `Dependencies` product. Its `@DependencyClient`
   macros (`DependenciesMacros`) also depend on swift-syntax and were not measured.
+
+**Charts.** The two charts above are drawn from [Benchmarks/results/2026-10-08.md](Benchmarks/results/2026-10-08.md)
+(the newest results file) with [pyrlyn-charts](https://github.com/pyrlyn/benchcharts), the shared Pyrlyn
+benchmark chart library, the same way zgc, zhttpd and zjit draw theirs. Injecta is the accent bar, the
+other libraries are gray. To regenerate them after a new `Benchmarks/measure.sh` run:
+
+```sh
+python3 -m venv .charts-venv
+.charts-venv/bin/pip install -r Benchmarks/charts/requirements.txt
+.charts-venv/bin/python Benchmarks/charts/injecta_charts.py            # newest results file
+.charts-venv/bin/python Benchmarks/charts/injecta_charts.py Benchmarks/results/<date>.md
+```
+
+The script writes `Benchmarks/charts/resolve-time.{svg,png}` and `Benchmarks/charts/binary-size.{svg,png}`;
+`--no-png` skips the PNGs. Limitations: the axes are linear, so manual and Injecta bars are short next
+to the runtime containers; ratio badges compare Injecta with manual (or with the first other library
+that has a value); clean build time is in the table only.
 
 ### Summary
 
@@ -236,6 +264,8 @@ cd Benchmarks && ./measure.sh                     # benchmarks
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `swift build` and `swift test` on macOS
 (Xcode 27) and Linux (Swift 6.4). The test run includes the docs-freshness check.
+The workflows are generated from CUE (`ci/ci.cue`); the `ci-config` job fails when the
+committed YAML drifts from it. See [docs/ci.md](docs/ci.md) for how to regenerate and test them.
 
 Project files: `plan.md` (tasks), `todo.md`, `done.md`, `roadmap.md`, `ideas.md`,
 `toolchain.md`.

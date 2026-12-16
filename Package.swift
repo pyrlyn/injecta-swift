@@ -11,6 +11,7 @@ let package = Package(
   platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
   products: [
     .library(name: "Injecta", targets: ["Injecta"]),
+    .library(name: "InjectaTesting", targets: ["InjectaTesting"]),
     .library(name: "InjectaGraph", targets: ["InjectaGraph"]),
     .executable(name: "injecta-check", targets: ["injecta-check"]),
     .plugin(name: "InjectaCheckPlugin", targets: ["InjectaCheckPlugin"]),
@@ -48,6 +49,10 @@ let package = Package(
       ]
     ),
     .target(name: "Injecta", dependencies: ["InjectaGraph", "InjectaMacros"]),
+    .target(name: "InjectaTesting"),
+    .testTarget(
+      name: "InjectaTestingTests", dependencies: ["Injecta", "InjectaTesting"], plugins: ["InjectaCheckPlugin"]
+    ),
     .executableTarget(
       name: "injecta-check",
       dependencies: [
