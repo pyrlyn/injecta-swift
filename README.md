@@ -6,8 +6,11 @@ calls, so reading an entry is a property read. A build-tool plugin checks the wh
 files. It reports a missing entry, a dependency cycle or a scope violation as a compile error at
 the line that causes it. This is the Swift counterpart of the Rust crate `injecta`.
 
-Status: experimental, local package (no remote yet). Requires Swift 6.2+ (developed with
-Xcode 27 / Swift 6.4) on macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2.
+Status: experimental. Developed with Xcode 27 / Swift 6.4. The SwiftPM manifest declares
+tools version 6.2; the pinned SwiftSyntax 604 dependency and full package compatibility with
+Swift 6.2 and 6.3 are checked separately by the manually triggered Older Swift compatibility
+workflow. The manifest floor alone does not establish that those toolchains can build the package.
+Deployment targets: macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2.
 
 ```swift
 import Injecta
@@ -56,6 +59,7 @@ let test = AppGraph(config: .test, overrides: .init(logger: SilentLogger()))
 Docs:
 
 - [GUIDE.md](GUIDE.md): the full guide.
+- [TESTING.md](TESTING.md): test-only overrides, deterministic stubs and spies.
 - [AGENTS.md](AGENTS.md): rules for coding agents. `CLAUDE.md` is a symlink to it.
 - [llms.txt](llms.txt) and [llms-full.txt](llms-full.txt): generated from GUIDE.md and AGENTS.md
   by `INJECTA_BLESS=1 swift test --filter DocsTests`. A test fails if they go stale.
@@ -65,6 +69,7 @@ Docs:
 | Target | Kind | Role |
 | --- | --- | --- |
 | `Injecta` | library | Runtime (`Once`, `Container`, `Injectable`, `Provision`) and the macro declarations |
+| `InjectaTesting` | optional test library | Validate required overrides before construction; record calls and stub results |
 | `InjectaGraph` | library | Graph model and checks (missing, cycle, captive), DOT export; no dependencies |
 | `InjectaSyntax` | library (internal use) | Reads declarations into the model; used by `injecta-check` |
 | `InjectaMacros` | macro | `@Injectable`, `@Inject`, `@Container`, `@Singleton`, `@Transient`, `@Provides`, `@Forward`; compiles the same reader via the `Reader` symlink |
