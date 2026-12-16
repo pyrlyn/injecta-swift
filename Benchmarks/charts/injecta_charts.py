@@ -28,7 +28,7 @@ RESULTS_DIR = os.path.join(os.path.dirname(HERE), "results")
 KICKER = "Injecta \u00b7 benchmarks"
 OURS_KEY = "injecta"
 LABELS = {"manual": "manual", "injecta": "Injecta", "swift-dependencies": "swift-dependencies",
-          "factory": "Factory", "swinject": "Swinject", "resolver": "Resolver",
+          "factory": "Factory", "swinject": "Swinject", "resolver": "Resolver", "needle": "Needle",
           "dependencies": "swift-dependencies"}
 
 

@@ -77,13 +77,44 @@ workflows: ci: {
 					name: "Test"
 					run:  "swift test"
 				},
+				{
+					name: "Needle generator (Homebrew)"
+					run:  "brew install needle && needle version"
+				},
+				{
+					name: "Needle generated code is up to date"
+					run:  "./Benchmarks/needle-generate.sh --check"
+				},
+				{
+					name: "Build benchmarks"
+					run:  "swift build --package-path Benchmarks"
+				},
 			]
 		}
 		linux: {
 			name:      "Linux (Swift 6.4)"
 			"runs-on": "ubuntu-latest"
 			container: "swift:6.4.4-noble"
-			steps:     _swiftSteps
+			steps: [
+				{uses: _checkout},
+				{
+					name: "Toolchain"
+					run:  "swift --version"
+				},
+				{
+					name: "Build"
+					run:  "swift build"
+				},
+				{
+					name: "Test"
+					run:  "swift test"
+				},
+				{
+					// The Needle generator has no Linux build; the generated Needle code is committed.
+					name: "Build benchmarks"
+					run:  "swift build --package-path Benchmarks"
+				},
+			]
 		}
 	}
 }

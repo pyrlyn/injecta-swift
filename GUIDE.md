@@ -270,7 +270,7 @@ Injecta is a set of small parts; each can be used or replaced on its own.
 A singleton read is one acquiring atomic load and a field read. A transient read is the
 initializer call plus an override check (a load and a branch). There is no type-keyed registry,
 no lock after the first build, and no task-local or dictionary lookup. See `Benchmarks/` for the
-comparison with hand-written wiring, swift-dependencies, Factory, Swinject and Resolver, and
+comparison with hand-written wiring, swift-dependencies, Factory, Swinject, Resolver and Needle, and
 README.md for the measured numbers.
 
 ## Anti-patterns

@@ -10,11 +10,14 @@ let package = Package(
   dependencies: [
     .package(path: ".."),
     // The version Cox's PR #184 pins.
-    .package(url: "https://github.com/pointfreeco/swift-dependencies", exact: "1.17.1"),
+    .package(url: "https://github.com/pointfreeco/swift-dependencies", exact: "1.17.2"),
     .package(url: "https://github.com/Swinject/Swinject", exact: "2.10.0"),
-    .package(url: "https://github.com/hmlongco/Factory", exact: "3.4.1"),
+    .package(url: "https://github.com/hmlongco/Factory", exact: "3.7.1"),
     // Deprecated by its author in favour of Factory; measured because apps still ship it.
     .package(url: "https://github.com/hmlongco/Resolver", exact: "1.5.1"),
+    // Uber's compile-time DI framework. The NeedleFoundation runtime comes from SwiftPM; the
+    // code generator is the Homebrew needle formula and its output is committed (see README).
+    .package(url: "https://github.com/uber/needle", exact: "0.25.1"),
   ],
   targets: [
     .executableTarget(
@@ -25,6 +28,7 @@ let package = Package(
         .product(name: "Swinject", package: "Swinject"),
         .product(name: "FactoryKit", package: "Factory"),
         .product(name: "Resolver", package: "Resolver"),
+        .product(name: "NeedleFoundation", package: "needle"),
       ],
       // Top-level benchmark state is shared across threads on purpose; the library is Swift 6.
       swiftSettings: [.swiftLanguageMode(.v5)],
@@ -49,5 +53,8 @@ let package = Package(
     .executableTarget(
       name: "size-dependencies",
       dependencies: ["BenchModel", .product(name: "Dependencies", package: "swift-dependencies")]),
+    .executableTarget(
+      name: "size-needle",
+      dependencies: ["BenchModel", .product(name: "NeedleFoundation", package: "needle")]),
   ]
 )
