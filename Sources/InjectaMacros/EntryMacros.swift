@@ -38,6 +38,8 @@ private struct EntryShape {
           return "\(name): self.\(name)"
         case .lazy:
           return "\(name): Injecta.Lazy { self.\(name) }"
+        case .localLazy:
+          return "\(name): Injecta.LocalLazy { self.\(name) }"
         case .factory:
           let body = shape.sendableFactory ? "@Sendable in self.\(name)" : "self.\(name)"
           return "\(name): { \(body) }"

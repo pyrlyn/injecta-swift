@@ -120,6 +120,8 @@ public enum ContainerReader {
       // Reported once, here, rather than again as a generic missing entry.
       entries[index].dependencies = []
     }
+    problems += entries.flatMap { $0.dependencies ?? [] }
+      .compactMap { $0.isolationProblem(in: decl.attributes.globalActor) }
     let model = ContainerModel(
       name: name, access: decl.modifiers.accessPrefix, globalActor: decl.attributes.globalActor,
       entries: entries)
