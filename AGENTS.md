@@ -48,6 +48,10 @@ Hard rules:
   `Sources/Injecta` (runtime: `Once`, protocols, macro declarations), `Sources/injecta-check` and
   `Plugins/InjectaCheckPlugin` (whole-target checks and generated conformances). `Benchmarks/` is a
   separate package and never a dependency of the library.
+- `InjectaSwift.podspec` compiles `Injecta` and `InjectaGraph` into one module and builds the macros
+  with `CocoaPods/build-tools.sh`. Its platforms repeat `Package.swift`, and its version is the git
+  tag; change them together. After touching it, the manifest or `CocoaPods/`, run
+  `pod lib lint InjectaSwift.podspec`.
 - A rule lives once: graph rules in `InjectaGraph`, syntax rules in `InjectaSyntax`. The macros
   and the checker only translate problems into diagnostics.
 - The resolve path stays free of locks, dictionaries, task-locals and allocation beyond the user's

@@ -1,7 +1,10 @@
 // Injecta's public surface: the macros, the two protocols their output conforms to, and the graph
 // model re-exported from `InjectaGraph`.
 
-@_exported import InjectaGraph
+// The pod compiles `InjectaGraph` into this module (InjectaSwift.podspec).
+#if !COCOAPODS
+  @_exported import InjectaGraph
+#endif
 
 /// What a `@Provides` function's value is.
 public enum Provision: Sendable {

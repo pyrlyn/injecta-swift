@@ -4,6 +4,7 @@
 | --- | --- | --- | --- |
 | Xcode 27 / Swift 6.4 | Mac App Store | Build, test, macros | https://developer.apple.com/xcode/ |
 | Swift 6.4.0 Linux | `swift:6.4.0-noble` | CI on Ubuntu 24.04 | https://hub.docker.com/_/swift |
+| CocoaPods 1.17.0 | `brew install cocoapods` | `pod lib lint` of `InjectaSwift.podspec` | https://github.com/CocoaPods/CocoaPods |
 
 ## CI
 

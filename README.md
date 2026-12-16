@@ -6,7 +6,7 @@ calls, so reading an entry is a property read. A build-tool plugin checks the wh
 files. It reports a missing entry, a dependency cycle or a scope violation as a compile error at
 the line that causes it. This is the Swift counterpart of the Rust crate `injecta`.
 
-Status: experimental, local package (no remote yet). Requires Swift 6.2+ (developed with
+Status: experimental, no tagged release yet. Requires Swift 6.2+ (developed with
 Xcode 27 / Swift 6.4) on macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2.
 
 ```swift
@@ -37,6 +37,33 @@ let repo = graph.repo                                        // UserRepo(db: gra
 // Tests and previews: replace any entry, no global state.
 let test = AppGraph(config: .test, overrides: .init(logger: SilentLogger()))
 ```
+
+## Installation
+
+Swift Package Manager:
+
+```swift
+dependencies: [
+  .package(url: "https://github.com/pyrlyn/injecta-swift.git", branch: "main")
+],
+targets: [
+  .target(
+    name: "App",
+    dependencies: [.product(name: "Injecta", package: "injecta-swift")],
+    plugins: [.plugin(name: "InjectaCheckPlugin", package: "injecta-swift")]
+  )
+]
+```
+
+CocoaPods (the pod is `InjectaSwift`, the module is `Injecta`; it is not on the CocoaPods trunk):
+
+```ruby
+pod 'InjectaSwift', :git => 'https://github.com/pyrlyn/injecta-swift.git', :branch => 'main'
+```
+
+The pod builds its macros from source with SwiftPM during the first build, so that build needs
+network access. CocoaPods has no build-tool plugins: [GUIDE.md](GUIDE.md) ("CocoaPods") shows the
+script phase that replaces `InjectaCheckPlugin`.
 
 ## Why
 
@@ -70,6 +97,7 @@ Docs:
 | `InjectaMacros` | macro | `@Injectable`, `@Inject`, `@Container`, `@Singleton`, `@Transient`, `@Provides`, `@Forward`; compiles the same reader via the `Reader` symlink |
 | `injecta-check` | executable | Whole-target checks and generated `Needs` conformances |
 | `InjectaCheckPlugin` | build-tool plugin | Runs `injecta-check` in SwiftPM and Xcode builds |
+| `InjectaSwift.podspec`, `CocoaPods/` | pod | `Injecta` and `InjectaGraph` as one module, and the scripts that build and run the host tools |
 | `Benchmarks/` | separate package | Comparison harness; never a dependency of the library |
 
 ## Comparison with other frameworks
