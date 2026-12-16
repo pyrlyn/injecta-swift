@@ -1,11 +1,9 @@
+# Generated from ci/*.cue by `mise run ci:gen`. Do not edit; `mise run ci:check` fails on drift.
 name: Older Swift compatibility
-
-on:
-  workflow_dispatch:
-
+"on":
+  workflow_dispatch: {}
 permissions:
   contents: read
-
 jobs:
   linux:
     name: Linux (Swift ${{ matrix.swift }})
@@ -13,7 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        swift: ['6.2.4', '6.3.3']
+        swift:
+          - 6.2.4
+          - 6.3.3
     container: swift:${{ matrix.swift }}-noble
     steps:
       - uses: actions/checkout@v4
