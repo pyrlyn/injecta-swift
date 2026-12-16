@@ -19,9 +19,10 @@ The full guide is `GUIDE.md` (also in `llms-full.txt`). The short version:
    - `@Provides(.singleton | .transient | .eagerSingleton) func makeName(label: T, ...) -> Type`:
      for protocol types (`any P`), types from other modules, generic types, custom construction.
    - `@Forward var name: Type` in a child container: the parent's entry (`let parent: AppGraph`).
-   - A `Lazy<T>` or `() -> T` parameter reads entry `T` later. It is not a cycle edge and it does
-     not capture a transient. `() -> T` is a new value per call; `Lazy<T>` is one value, on first
-     `.value`. Do not force it from the initializer that received it.
+   - A `Lazy<T>`, `LocalLazy<T>` or `() -> T` parameter reads entry `T` later. It is not a cycle
+     edge and it does not capture a transient. `() -> T` is a new value per call; `Lazy<T>` is one value, on first
+     `.value`. In a `@MainActor` or non-`Sendable` container use `LocalLazy<T>` instead of `Lazy<T>`.
+     Do not force it from the initializer that received it.
 4. Attach `InjectaCheckPlugin` to the target that declares the container. Without it, a debug
    build traps on `init` with `missingPluginMessage` (the setup step); a release build fails to
    compile. A hand-written `extension Container: Type.Needs {}` is the other fix.

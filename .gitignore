@@ -5,3 +5,4 @@ Benchmarks/.build/
 Benchmarks/.build-*/
 Benchmarks/.swiftpm/
 *.xcodeproj/xcuserdata/
+__pycache__/

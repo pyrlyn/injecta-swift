@@ -20,16 +20,17 @@ public struct Problem: Error, CustomStringConvertible {
   public var description: String { message }
 }
 
-/// How a dependency is passed. `.lazy` and `.factory` are resolved later, so the graph does not
-/// treat them as edges.
+/// How a dependency is passed. Everything but `.direct` is resolved later, so the graph does not
+/// treat it as an edge.
 public enum DependencyWrap: Sendable {
-  case direct, lazy, factory
+  case direct, lazy, localLazy, factory
 }
 
 /// A value a type or a provider needs: the argument label is the name the container must provide.
 public struct Dependency {
   public var label: String
-  /// The entry's type. For `Lazy<T>` and `() -> T` this is `T`, which is what the container stores.
+  /// The entry's type. For `Lazy<T>`, `LocalLazy<T>` and `() -> T` this is `T`, which is what
+  /// the container stores.
   public var type: String
   public var wrap: DependencyWrap
   /// The factory was written `@Sendable () -> T`, so the generated closure is `@Sendable`.
@@ -46,6 +47,18 @@ public struct Dependency {
 
   /// Read later: not a cycle edge and not a captive capture.
   public var deferred: Bool { wrap != .direct }
+
+  /// Whether the generated closure is `@Sendable`, so what it captures must be `Sendable`.
+  public var capturesSendably: Bool { wrap == .lazy || sendableFactory }
+
+  /// `Lazy` reads its entry from any isolation, which a global-actor declaration cannot offer.
+  /// Reported here because the compiler would point into the macro expansion instead.
+  func isolationProblem(in globalActor: String?) -> Problem? {
+    guard let globalActor, wrap == .lazy else { return nil }
+    return Problem(
+      "`Lazy<\(type)>` is read from any isolation, but '\(label)' belongs to @\(globalActor): use "
+        + "`LocalLazy<\(type)>`", at: node)
+  }
 }
 
 /// The attribute names Injecta reacts to, without a module qualifier.

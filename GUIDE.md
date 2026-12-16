@@ -63,8 +63,8 @@ Rules:
   `@Injectable` types.
 - Providers and injected initializers cannot `throw` or be `async`. Build such values before the
   container and pass them in as inputs.
-- A `Lazy<T>` or `() -> T` parameter (also `@Sendable () -> T`) names the entry of type `T` and
-  reads it later. See "Lazy and factories".
+- A `Lazy<T>`, `LocalLazy<T>` or `() -> T` parameter (also `@Sendable () -> T`) names the entry of
+  type `T` and reads it later. See "Lazy and factories".
 
 ## Injectable types
 
@@ -142,10 +142,26 @@ final class AppGraph: Sendable {
 }
 ```
 
-`() -> T` and `Lazy<T>` are not edges. The entry named by the label must still exist, and a test
-sees it on the graph as `~clock` (`cache: Cache [singleton] <- ~clock`). A provider parameter of
-either shape is wrapped the same way: `func makeCache(clock: @escaping @Sendable () -> Clock)` is
+`() -> T`, `Lazy<T>` and `LocalLazy<T>` are not edges. The entry named by the label must still
+exist, and a test sees it on the graph as `~clock` (`cache: Cache [singleton] <- ~clock`). A
+provider parameter of any of these shapes is wrapped the same way: `func makeCache(clock: @escaping @Sendable () -> Clock)` is
 called with a closure that reads `self.clock`.
+
+Pick the lazy type by who may read it; the compiler enforces the choice:
+
+| Type | Factory | Use it in |
+| --- | --- | --- |
+| `Lazy<T>` | `@Sendable`; `Lazy` is `Sendable` when `T` is | a `Sendable` container, for values read from any isolation |
+| `LocalLazy<T>` | any, including isolated; never `Sendable` | a `@MainActor` or non-`Sendable` container |
+
+```swift
+@MainActor
+@Injectable
+final class Sidebar {
+  let settings: LocalLazy<SettingsModel>    // built on first `.value`, on the main actor
+  init(settings: LocalLazy<SettingsModel>) { self.settings = settings }
+}
+```
 
 `Lazy.value` and the factory closure run the entry's normal resolution, so a transient factory
 builds a new value per call and a singleton factory returns the shared one. Do not read `.value`
@@ -242,6 +258,8 @@ and the resolve path is unchanged.
 | `@Singleton is for var entries; a function is a provider` | `@Singleton func ...` | `@Provides(.singleton) func makeX(...)` |
 | `this type has N initializers; mark the one the container calls with @Inject` | ambiguous initializer | put `@Inject` on one |
 | `an injected parameter needs an argument label` | `init(_ x: X)` | give it a label; the label is the entry name |
+| `` `Lazy<T>` is read from any isolation, but 'x' belongs to @MainActor `` | a main-actor value would be readable off the main actor | `LocalLazy<T>` |
+| `cannot form main actor-isolated conformance ... 'Needs'` in the generated file | a `@MainActor` container builds a type that takes `Lazy<T>` or `@Sendable () -> T` | take `LocalLazy<T>` or `() -> T` |
 | `@Forward reads parent.x; declare the parent container as an input` | no `let parent` | add `let parent: ParentGraph` |
 | `does not conform to protocol 'Needs'` (release), or a trap naming `InjectaCheckPlugin` (debug) | the plugin is not attached | attach `InjectaCheckPlugin`, or add `extension Container: Type.Needs {}` |
 
