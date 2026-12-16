@@ -161,6 +161,9 @@ was added, gave Injecta numbers within 16% of these. Raw output: [Benchmarks/res
 
 **Resolve time** (ns per operation, median of 15 runs, release):
 
+![Resolve time per operation, Injecta and other Swift DI libraries](Benchmarks/charts/resolve-time.svg)
+
+
 | case | manual | Injecta | swift-dependencies | Factory | Swinject | Resolver |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | singleton (cached) | 0.8 | 4.1 | 565 | 629 | 699 | 150 |
@@ -181,6 +184,9 @@ Notes on what these numbers mean:
   shared singletons, which every library pays as well.
 
 **Clean release build time and stripped binary size** of the `size-*` executables:
+
+![Stripped binary size, Injecta and other Swift DI libraries](Benchmarks/charts/binary-size.svg)
+
 
 | library | stripped size (bytes) | delta vs manual (bytes) | clean build (s) |
 | --- | ---: | ---: | ---: |
@@ -207,6 +213,23 @@ Notes on what these numbers mean:
   Whether `--build-system native` uses the prebuilt was not checked.
 - The swift-dependencies row uses only the `Dependencies` product. Its `@DependencyClient`
   macros (`DependenciesMacros`) also depend on swift-syntax and were not measured.
+
+**Charts.** The two charts above are drawn from [Benchmarks/results/2026-10-08.md](Benchmarks/results/2026-10-08.md)
+(the newest results file) with [pyrlyn-charts](https://github.com/pyrlyn/benchcharts), the shared Pyrlyn
+benchmark chart library, the same way zgc, zhttpd and zjit draw theirs. Injecta is the accent bar, the
+other libraries are gray. To regenerate them after a new `Benchmarks/measure.sh` run:
+
+```sh
+python3 -m venv .charts-venv
+.charts-venv/bin/pip install -r Benchmarks/charts/requirements.txt
+.charts-venv/bin/python Benchmarks/charts/injecta_charts.py            # newest results file
+.charts-venv/bin/python Benchmarks/charts/injecta_charts.py Benchmarks/results/<date>.md
+```
+
+The script writes `Benchmarks/charts/resolve-time.{svg,png}` and `Benchmarks/charts/binary-size.{svg,png}`;
+`--no-png` skips the PNGs. Limitations: the axes are linear, so manual and Injecta bars are short next
+to the runtime containers; ratio badges compare Injecta with manual (or with the first other library
+that has a value); clean build time is in the table only.
 
 ### Summary
 
