@@ -1,0 +1,20 @@
+# Tool versions for injecta-swift, installed with `mise install`.
+# The Swift toolchain itself comes from Xcode 27 (macOS) or the swift:6.4.4-noble image (Linux); see toolchain.md.
+
+[tools]
+cue = "0.18.0" # the CI workflows are generated from ci/*.cue
+
+[tasks."ci:gen"]
+description = "Regenerate .github/workflows/*.yml from ci/*.cue"
+run = "python3 scripts/ci_gen.py"
+dir = "{{config_root}}"
+
+[tasks."ci:check"]
+description = "Fail when .github/workflows/*.yml differs from ci/*.cue"
+run = "python3 scripts/ci_gen.py --check"
+dir = "{{config_root}}"
+
+[tasks."ci:test-gen"]
+description = "Unit tests of the workflow generator (standard library unittest, no network, no cue)"
+run = "python3 -m unittest discover -s scripts -p 'test_*.py' -v"
+dir = "{{config_root}}"
