@@ -49,4 +49,4 @@ jobs:
       - name: Test
         run: swift test
       - name: Build benchmarks
-        run: swift build --package-path Benchmarks
+        run: for product in size-manual size-injecta size-factory size-swinject size-dependencies size-needle; do swift build --package-path Benchmarks --product "$product" || exit 1; done

@@ -111,8 +111,10 @@ workflows: ci: {
 				},
 				{
 					// The Needle generator has no Linux build; the generated Needle code is committed.
+					// Resolver 1.5.1 does not compile on Linux (pthread_mutexattr_settype takes Int32 there),
+					// so the Resolver targets (di-bench, size-resolver) are built on macOS only.
 					name: "Build benchmarks"
-					run:  "swift build --package-path Benchmarks"
+					run:  "for product in size-manual size-injecta size-factory size-swinject size-dependencies size-needle; do swift build --package-path Benchmarks --product \"$product\" || exit 1; done"
 				},
 			]
 		}

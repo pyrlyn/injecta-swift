@@ -108,9 +108,13 @@ generator is not a SwiftPM plugin here.
 - `Benchmarks/needle-generate.sh` runs `needle generate` for both targets and writes
   `NeedleGenerated.swift` next to each of them. The generated files register the component's
   dependency provider and are committed, because the generator is macOS-only (Homebrew) and the
-  Linux CI job can't run it. Both jobs build the benchmark package; the macOS job installs
+  Linux CI job can't run it. The macOS job builds the whole benchmark package; it installs
   `needle` with Homebrew and fails when a committed generated file differs from a fresh run
   (`needle-generate.sh --check`).
+  The Linux job builds the benchmark products that compile on Linux, including `size-needle`.
+  Resolver 1.5.1 does not compile on Linux (`pthread_mutexattr_settype` takes `Int32` there), so
+  `di-bench` and `size-resolver` are built on macOS only; the benchmarks themselves are macOS-only
+  (`measure.sh` uses `sysctl` and `stat -f`).
 - `registerProviderFactories()` runs once before the first component is created, as a Needle app
   does at startup. Cold start creates a new root component and builds the first graph.
 - Needle has no runtime override scope, so *override scope + graph* is `n/a` for Needle.
