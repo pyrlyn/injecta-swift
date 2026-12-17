@@ -30,6 +30,12 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+      - name: Needle generator (Homebrew)
+        run: brew install needle && needle version
+      - name: Needle generated code is up to date
+        run: ./Benchmarks/needle-generate.sh --check
+      - name: Build benchmarks
+        run: swift build --package-path Benchmarks
   linux:
     name: Linux (Swift 6.4)
     runs-on: ubuntu-latest
@@ -42,3 +48,5 @@ jobs:
         run: swift build
       - name: Test
         run: swift test
+      - name: Build benchmarks
+        run: for product in size-manual size-injecta size-factory size-swinject size-dependencies size-needle; do swift build --package-path Benchmarks --product "$product" || exit 1; done

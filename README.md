@@ -107,34 +107,46 @@ Docs:
 
 ## Comparison with other frameworks
 
+![Resolve time per operation, Injecta and other Swift DI libraries](Benchmarks/charts/resolve-time.svg)
+
+![Stripped binary size, Injecta and other Swift DI libraries](Benchmarks/charts/binary-size.svg)
+
 ### What is compared
 
 | Framework | Version | How it resolves | In the benchmark |
 | --- | --- | --- | --- |
 | hand-written (`manual`) | — | Init calls written by hand; singletons built in `init` | yes (baseline) |
 | Injecta | this package | Macro-generated init calls; `Once` per singleton | yes |
-| [swift-dependencies](https://github.com/pointfreeco/swift-dependencies) | 1.17.1 | `@Dependency` reads `DependencyValues` from a task-local; keys cached per type | yes |
-| [Factory](https://github.com/hmlongco/Factory) | 3.4.1 (`FactoryKit`) | Computed `Factory<T>` properties on a container; scope caches keyed by factory | yes |
+| [swift-dependencies](https://github.com/pointfreeco/swift-dependencies) | 1.17.2 | `@Dependency` reads `DependencyValues` from a task-local; keys cached per type | yes |
+| [Factory](https://github.com/hmlongco/Factory) | 3.7.1 (`FactoryKit`) | Computed `Factory<T>` properties on a container; scope caches keyed by factory | yes |
 | [Swinject](https://github.com/Swinject/Swinject) | 2.10.0 | Runtime registry keyed by type (and name); `synchronize()` for thread safety | yes |
 | [Resolver](https://github.com/hmlongco/Resolver) | 1.5.1 | Runtime registry keyed by type, locked; deprecated by its author in favour of Factory | yes |
-| [Needle](https://github.com/uber/needle) | v0.25.1 | Generated code from an external generator, components per scope | **no**, see below |
+| [Needle](https://github.com/uber/needle) | 0.25.1 (`NeedleFoundation`) | Generated dependency providers from an external generator; components per scope, `shared { }` for singletons | yes |
 
-**Why Needle is not measured.** Needle has two parts. `NeedleFoundation` is a SwiftPM library.
-The code generator is a separate command-line tool, installed with `brew install needle` or from
-Carthage checkouts. Needle's root `Package.swift` has no SwiftPM build plugin, so a SwiftPM
-package can't run the generator by itself. The generator's own package (`Generator/Package.swift`)
-pins `swift-syntax` from 510.0.0 up to the next major version. That can't resolve in one SwiftPM
-graph with the swift-syntax 604 that Injecta needs. Measuring Needle therefore means one of two
-things:
+**How Needle is measured.** Needle has two parts. `NeedleFoundation` is the runtime and comes
+from SwiftPM (0.25.1, the latest release). The code generator is a separate command-line tool
+that is not available through SwiftPM; it is installed with the Homebrew formula `needle`
+(0.25.1). Needle's generator package pins swift-syntax 510 up to the next major version, which
+can't resolve in one SwiftPM graph with the swift-syntax 604 that Injecta needs, so the
+generator is not a SwiftPM plugin here.
 
-- installing the generator globally, which this package's rules forbid;
-- building the generator in a separate package and committing its generated output.
-
-Neither is done yet (see `todo.md`). Sources:
-[README](https://github.com/uber/needle/blob/master/README.md),
-[Package.swift](https://github.com/uber/needle/blob/master/Package.swift) and
-[Generator/Package.swift](https://github.com/uber/needle/blob/master/Generator/Package.swift),
-read 2026-10-08.
+- `Benchmarks/Sources/di-bench/NeedleWiring.swift` and `Benchmarks/Sources/size-needle/main.swift`
+  declare a `BootstrapComponent` in Needle's documented style: singletons are
+  `shared { }` properties, transients are plain computed properties.
+- `Benchmarks/needle-generate.sh` runs `needle generate` for both targets and writes
+  `NeedleGenerated.swift` next to each of them. The generated files register the component's
+  dependency provider and are committed, because the generator is macOS-only (Homebrew) and the
+  Linux CI job can't run it. The macOS job builds the whole benchmark package; it installs
+  `needle` with Homebrew and fails when a committed generated file differs from a fresh run
+  (`needle-generate.sh --check`).
+  The Linux job builds the benchmark products that compile on Linux, including `size-needle`.
+  Resolver 1.5.1 does not compile on Linux (`pthread_mutexattr_settype` takes `Int32` there), so
+  `di-bench` and `size-resolver` are built on macOS only; the benchmarks themselves are macOS-only
+  (`measure.sh` uses `sysctl` and `stat -f`).
+- `registerProviderFactories()` runs once before the first component is created, as a Needle app
+  does at startup. Cold start creates a new root component and builds the first graph.
+- Needle has no runtime override scope, so *override scope + graph* is `n/a` for Needle.
+- To regenerate after changing the Needle wiring: `brew install needle && Benchmarks/needle-generate.sh`.
 
 Other libraries that were compared on design but not benchmarked:
 
@@ -152,7 +164,8 @@ Other libraries that were compared on design but not benchmarked:
   - a chain of eleven structs `L0`…`L10`.
 
   Each library is used in the style its documentation shows (`Benchmarks/Sources/di-bench/Wiring.swift`,
-  `ResolverWiring.swift`). swift-dependencies has no transient providers, so its transients are
+  `ResolverWiring.swift`,
+  `NeedleWiring.swift`). swift-dependencies has no transient providers, so its transients are
   init calls that read `@Dependency` values, the way an app writes them.
 - **Timing (`di-bench`).**
   - Release build. Each case runs a loop of N operations once to warm up, then 15 timed runs with
@@ -187,57 +200,58 @@ Other libraries that were compared on design but not benchmarked:
 
 ### Results
 
-Run 2026-10-08 16:33 EEST on an Apple M3 Max (16 cores) with Xcode 27.0 / Swift 6.4
-(swiftlang-6.4.0.34.1). The machine was busy: load average 14.5 before and 26.0 after on 16
-cores. Absolute numbers will vary between runs. An earlier run the same day, before Resolver
-was added, gave Injecta numbers within 16% of these. Raw output: [Benchmarks/results/2026-10-08.md](Benchmarks/results/2026-10-08.md).
+Run 2026-12-16 23:37 EET on an Apple M3 Max (16 cores) with Xcode 27.3 / Swift 6.4.4
+(swiftlang-6.4.4.3.6), with the comparison frameworks updated and Needle added. The machine was
+busy: load average 30.9 before and 27.9 after on 16 cores. Absolute numbers will vary between
+runs. Raw output: [Benchmarks/results/2026-12-16.md](Benchmarks/results/2026-12-16.md). The
+previous run, [Benchmarks/results/2026-10-08.md](Benchmarks/results/2026-10-08.md), is kept.
 
 **Resolve time** (ns per operation, median of 15 runs, release):
 
-![Resolve time per operation, Injecta and other Swift DI libraries](Benchmarks/charts/resolve-time.svg)
-
-
-| case | manual | Injecta | swift-dependencies | Factory | Swinject | Resolver |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| singleton (cached) | 0.8 | 4.1 | 565 | 629 | 699 | 150 |
-| graph (3 transients + 3 singletons) | 13.0 | 29.2 | 3501 | 4077 | 4955 | 1631 |
-| chain of 10 transients | 2.0 | 4.3 | n/a | 2732 | 8372 | 1727 |
-| cold start (new container + first graph) | 35.1 | 404 | n/a | 4796 | 16217 | 7289 |
-| override scope + graph | n/a | 442 | 3246 | n/a | n/a | n/a |
-| graph, 8 threads at once (per op) | 338 | 547 | 10685 | 11286 | 7120 | 3025 |
+| case | manual | Injecta | swift-dependencies | Factory | Swinject | Resolver | Needle |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| singleton (cached) | 0.8 | 4.4 | 537 | 570 | 632 | 136 | 70.0 |
+| graph (3 transients + 3 singletons) | 12.5 | 27.4 | 3177 | 3545 | 4822 | 1387 | 330 |
+| chain of 10 transients | 0.8 | 4.0 | n/a | 2258 | 7995 | 1627 | 0.9 |
+| cold start (new container + first graph) | 37.2 | 437 | n/a | 4193 | 15680 | 7072 | 3216 |
+| override scope + graph | n/a | 428 | 2962 | n/a | n/a | n/a | n/a |
+| graph, 8 threads at once (per op) | 417 | 536 | 9795 | 9789 | 7205 | 2805 | 918 |
 
 Notes on what these numbers mean:
 
-- The *chain* row for manual and Injecta is far below the cost of building eleven values. Both
-  chains are plain struct initializers, and the optimizer flattens them. The row shows that
-  Injecta's generated wiring is as transparent to the optimizer as hand-written code.
+- The *chain* row for manual, Injecta and Needle is far below the cost of building eleven
+  values. All three chains are plain struct initializers (Needle's transients are computed
+  properties that call them), and the optimizer flattens them. The row shows that Injecta's
+  generated wiring is as transparent to the optimizer as hand-written code.
 - *Cold start* for Injecta includes allocating the container class and one `Once` (atomic plus
   mutex) per singleton. Hand-written code builds its singletons as plain stored properties.
+  Needle's cold start includes creating the root component, which looks up its dependency
+  provider in the registry under a lock, and building the singletons on first use.
+- A cached Needle singleton takes a recursive lock inside `shared { }` on every read, which is
+  why it is slower than Injecta's single atomic load.
 - In the *8 threads* row, manual and Injecta are dominated by reference-count traffic on the
   shared singletons, which every library pays as well.
 
 **Clean release build time and stripped binary size** of the `size-*` executables:
 
-![Stripped binary size, Injecta and other Swift DI libraries](Benchmarks/charts/binary-size.svg)
-
-
 | library | stripped size (bytes) | delta vs manual (bytes) | clean build (s) |
 | --- | ---: | ---: | ---: |
-| manual | 52,520 | 0 | 8 |
-| Injecta | 95,376 | 42,856 | 202 |
-| — Injecta's own modules only (rebuild after touching its sources) | | | 8 |
-| Factory | 195,536 | 143,016 | 13 |
-| Swinject | 190,256 | 137,736 | 11 |
-| Resolver | 141,456 | 88,936 | 11 |
-| swift-dependencies | 702,144 | 649,624 | 16 |
+| manual | 52,520 | 0 | 6 |
+| Injecta | 112,512 | 59,992 | 151 |
+| — Injecta's own modules only (rebuild after touching its sources) | | | 6 |
+| Factory | 239,840 | 187,320 | 11 |
+| Swinject | 190,336 | 137,816 | 8 |
+| Resolver | 141,456 | 88,936 | 9 |
+| swift-dependencies | 702,304 | 649,784 | 13 |
+| Needle | 99,736 | 47,216 | 9 |
 
 **Injecta's build time is dominated by swift-syntax. This was verified, not assumed.**
 
 - The clean Injecta build compiled 234 swift-syntax object files from source: 20 swift-syntax
   targets, including `SwiftSyntax`, `SwiftParser`, `SwiftSyntaxMacros` and `SwiftCompilerPlugin`.
-- Rebuilding only Injecta's own modules, after touching their sources, took 8 s. That's the
+- Rebuilding only Injecta's own modules, after touching their sources, took 6 s. That's the
   same as the hand-written baseline's whole clean build.
-- So about 194 of the 202 s are swift-syntax.
+- So most of the 151 s are swift-syntax.
 - It's a one-time cost per clean build or CI cache miss. Incremental builds don't recompile
   swift-syntax.
 - SwiftPM documents prebuilt swift-syntax for macros (`--enable-experimental-prebuilts`, the
@@ -246,11 +260,14 @@ Notes on what these numbers mean:
   Whether `--build-system native` uses the prebuilt was not checked.
 - The swift-dependencies row uses only the `Dependencies` product. Its `@DependencyClient`
   macros (`DependenciesMacros`) also depend on swift-syntax and were not measured.
+- Needle's clean build time does not include running the generator; the generated code is
+  committed.
 
-**Charts.** The two charts above are drawn from [Benchmarks/results/2026-10-08.md](Benchmarks/results/2026-10-08.md)
-(the newest results file) with [pyrlyn-charts](https://github.com/pyrlyn/benchcharts), the shared Pyrlyn
-benchmark chart library, the same way zgc, zhttpd and zjit draw theirs. Injecta is the accent bar, the
-other libraries are gray. To regenerate them after a new `Benchmarks/measure.sh` run:
+**Charts.** The two charts at the top of this section are drawn from
+[Benchmarks/results/2026-12-16.md](Benchmarks/results/2026-12-16.md) (the newest results file)
+with [pyrlyn-charts](https://github.com/pyrlyn/benchcharts), the shared Pyrlyn benchmark chart
+library, the same way zgc, zhttpd and zjit draw theirs. Injecta is the accent bar, the other
+libraries are gray. To regenerate them after a new `Benchmarks/measure.sh` run:
 
 ```sh
 python3 -m venv .charts-venv
@@ -267,14 +284,19 @@ that has a value); clean build time is in the table only.
 ### Summary
 
 - **Resolve time.** Compared with hand-written code, Injecta took about 2.2× as long for the
-  graph and chain cases, 5× for a cached singleton (4.1 ns vs 0.8 ns), 11.5× for a cold start
-  and 1.6× under 8 threads.
-- **Versus the fastest runtime library per case.** Injecta was 37× faster for a cached
-  singleton (Resolver), 56× for the graph (Resolver), 12× for a cold start (Factory) and 5.5×
+  graph, 5× for the chain and a cached singleton (4.4 ns vs 0.8 ns), 12× for a cold start
+  and 1.3× under 8 threads.
+- **Versus the fastest runtime library per case.** Injecta was 31× faster for a cached
+  singleton (Resolver), 51× for the graph (Resolver), 9.6× for a cold start (Factory) and 5.2×
   under 8 threads (Resolver).
-- **Versus swift-dependencies.** Injecta was 138× faster for a cached singleton, 120× for the
-  graph and 7× for an override scope.
-- **Binary size.** Injecta's binary was the smallest of the libraries.
+- **Versus swift-dependencies.** Injecta was 122× faster for a cached singleton, 116× for the
+  graph and 6.9× for an override scope.
+- **Versus Needle.** Injecta was 16× faster for a cached singleton, 12× for the graph, 7.4× for
+  a cold start and 1.7× under 8 threads. On the chain both are plain initializer calls (4.0 ns
+  and 0.9 ns). Needle has no override scope.
+- **Binary size.** Needle's binary was the smallest of the libraries (99,736 bytes), Injecta's
+  the second smallest (112,512 bytes). Injecta's size grew from 95,376 bytes in the 2026-10-08
+  run; main changed in between (PR #6 reworked `Lazy`).
 - **Build cost.** Injecta pays for that with swift-syntax compile time on clean builds. The
   runtime containers have no such cost; swift-dependencies has it too as soon as an app uses
   its macros.

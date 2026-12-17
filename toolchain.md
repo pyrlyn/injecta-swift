@@ -25,7 +25,9 @@ image and its default Xcode is 26, so the macOS job does not use that label.
 
 | Package | Where | Source | Why here |
 | --- | --- | --- | --- |
-| swift-dependencies 1.17.1 | local | https://github.com/pointfreeco/swift-dependencies | Comparison (the version Cox pins) |
-| Factory 3.4.1 | local | https://github.com/hmlongco/Factory | Comparison |
+| swift-dependencies 1.17.2 | local | https://github.com/pointfreeco/swift-dependencies | Comparison (the version Cox pins) |
+| Factory 3.7.1 | local | https://github.com/hmlongco/Factory | Comparison |
 | Swinject 2.10.0 | local | https://github.com/Swinject/Swinject | Comparison |
 | Resolver 1.5.1 | local | https://github.com/hmlongco/Resolver | Comparison (deprecated upstream, still shipped by apps) |
+| Needle 0.25.1 (`NeedleFoundation`) | local | https://github.com/uber/needle | Comparison (Uber); runtime from SwiftPM |
+| needle 0.25.1 (Homebrew formula) | Homebrew, macOS | https://github.com/uber/needle | Needle code generator; its output is committed in `Benchmarks/Sources/*/NeedleGenerated.swift` |

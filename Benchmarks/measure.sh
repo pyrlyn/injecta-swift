@@ -23,7 +23,7 @@ out="results/$(date +%Y-%m-%d).md"
   echo "| library | stripped size (bytes) | delta vs manual | clean build (s) |"
   echo "| --- | ---: | ---: | ---: |"
   base=""
-  for lib in manual injecta factory swinject resolver dependencies; do
+  for lib in manual injecta factory swinject resolver dependencies needle; do
     scratch=".build-size-$lib"
     rm -rf "$scratch"
     # Dependencies are fetched first so the timing is compilation, not the network.

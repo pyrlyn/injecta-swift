@@ -77,13 +77,46 @@ workflows: ci: {
 					name: "Test"
 					run:  "swift test"
 				},
+				{
+					name: "Needle generator (Homebrew)"
+					run:  "brew install needle && needle version"
+				},
+				{
+					name: "Needle generated code is up to date"
+					run:  "./Benchmarks/needle-generate.sh --check"
+				},
+				{
+					name: "Build benchmarks"
+					run:  "swift build --package-path Benchmarks"
+				},
 			]
 		}
 		linux: {
 			name:      "Linux (Swift 6.4)"
 			"runs-on": "ubuntu-latest"
 			container: "swift:6.4.4-noble"
-			steps:     _swiftSteps
+			steps: [
+				{uses: _checkout},
+				{
+					name: "Toolchain"
+					run:  "swift --version"
+				},
+				{
+					name: "Build"
+					run:  "swift build"
+				},
+				{
+					name: "Test"
+					run:  "swift test"
+				},
+				{
+					// The Needle generator has no Linux build; the generated Needle code is committed.
+					// Resolver 1.5.1 does not compile on Linux (pthread_mutexattr_settype takes Int32 there),
+					// so the Resolver targets (di-bench, size-resolver) are built on macOS only.
+					name: "Build benchmarks"
+					run:  "for product in size-manual size-injecta size-factory size-swinject size-dependencies size-needle; do swift build --package-path Benchmarks --product \"$product\" || exit 1; done"
+				},
+			]
 		}
 	}
 }

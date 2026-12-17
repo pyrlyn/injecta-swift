@@ -6,6 +6,7 @@ import Dispatch
 import Foundation
 import FactoryKit
 import Injecta
+import NeedleFoundation
 import Resolver
 import Swinject
 
@@ -61,6 +62,8 @@ let factory = FactoryKit.Container()
 let swinject = swinjectContainer()
 let swinjectShared = swinject.synchronize()
 let resolver = resolverContainer()
+registerProviderFactories()
+let needle = NeedleApp(config: config)
 
 var rows: [(String, [String: Double])] = []
 
@@ -75,6 +78,7 @@ row(
     "Factory": measure(n) { for _ in 0..<$0 { consume(factory.db().config.poolSize) } },
     "Swinject": measure(n / 10) { for _ in 0..<$0 { consume(swinject.resolve(Database.self)!.config.poolSize) } },
     "Resolver": measure(n / 10) { for _ in 0..<$0 { consume((resolver.resolve() as Database).config.poolSize) } },
+    "Needle": measure(n) { for _ in 0..<$0 { consume(needle.db.config.poolSize) } },
   ])
 
 row(
@@ -86,6 +90,7 @@ row(
     "Factory": measure(n / 10) { for _ in 0..<$0 { consume(factory.handler().checksum) } },
     "Swinject": measure(n / 100) { for _ in 0..<$0 { consume(swinject.resolve(Handler.self)!.checksum) } },
     "Resolver": measure(n / 100) { for _ in 0..<$0 { consume((resolver.resolve() as Handler).checksum) } },
+    "Needle": measure(n) { for _ in 0..<$0 { consume(needle.handler.checksum) } },
   ])
 
 row(
@@ -96,6 +101,7 @@ row(
     "Factory": measure(n / 10) { for _ in 0..<$0 { consume(factory.l10().depth) } },
     "Swinject": measure(n / 100) { for _ in 0..<$0 { consume(swinject.resolve(L10.self)!.depth) } },
     "Resolver": measure(n / 100) { for _ in 0..<$0 { consume((resolver.resolve() as L10).depth) } },
+    "Needle": measure(n) { for _ in 0..<$0 { consume(needle.l10.depth) } },
   ])
 
 row(
@@ -106,6 +112,8 @@ row(
     "Factory": measure(cold) { for _ in 0..<$0 { consume(FactoryKit.Container().handler().checksum) } },
     "Swinject": measure(cold / 10) { for _ in 0..<$0 { consume(swinjectContainer().resolve(Handler.self)!.checksum) } },
     "Resolver": measure(cold / 10) { for _ in 0..<$0 { consume((resolverContainer().resolve() as Handler).checksum) } },
+    // The provider factories are registered once per process at startup, as in a Needle app.
+    "Needle": measure(cold) { for _ in 0..<$0 { consume(NeedleApp(config: config).handler.checksum) } },
   ])
 
 row(
@@ -135,6 +143,7 @@ row(
     "Factory": measureConcurrent(n / 100, threads: threads) { for _ in 0..<$0 { consume(factory.handler().checksum, lane: $1) } },
     "Swinject (synchronized)": measureConcurrent(n / 1000, threads: threads) { for _ in 0..<$0 { consume(swinjectShared.resolve(Handler.self)!.checksum, lane: $1) } },
     "Resolver": measureConcurrent(n / 1000, threads: threads) { for _ in 0..<$0 { consume((resolver.resolve() as Handler).checksum, lane: $1) } },
+    "Needle": measureConcurrent(n / 10, threads: threads) { for _ in 0..<$0 { consume(needle.handler.checksum, lane: $1) } },
   ])
 
 func cell(_ value: Double?) -> String {
@@ -142,11 +151,11 @@ func cell(_ value: Double?) -> String {
   return value < 100 ? String(format: "%.1f ns", value) : String(format: "%.0f ns", value)
 }
 // The concurrent Swinject case uses `synchronize()`, the thread-safe resolver Swinject documents.
-print("| case | manual | injecta | swift-dependencies | Factory | Swinject | Resolver |")
-print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+print("| case | manual | injecta | swift-dependencies | Factory | Swinject | Resolver | Needle |")
+print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
 for (name, cells) in rows {
   let swinjectCell = cells["Swinject"] ?? cells["Swinject (synchronized)"]
-  let values = [cells["manual"], cells["injecta"], cells["swift-dependencies"], cells["Factory"], swinjectCell, cells["Resolver"]].map(cell)
+  let values = [cells["manual"], cells["injecta"], cells["swift-dependencies"], cells["Factory"], swinjectCell, cells["Resolver"], cells["Needle"]].map(cell)
   print("| \(name) | " + values.joined(separator: " | ") + " |")
 }
 print("checksum sink: \(sink &+ (0..<64).reduce(0) { $0 &+ lanes[$1 * 16] })")
