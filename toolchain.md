@@ -4,6 +4,7 @@
 | --- | --- | --- | --- |
 | Xcode 27 / Swift 6.4 | Mac App Store | Build, test, macros | https://developer.apple.com/xcode/ |
 | Swift 6.4.0 Linux | `swift:6.4.0-noble` | CI on Ubuntu 24.04 | https://hub.docker.com/_/swift |
+| CocoaPods 1.17.0 | `brew install cocoapods` | `pod lib lint` of `InjectaSwift.podspec` | https://github.com/CocoaPods/CocoaPods |
 | CUE 0.18.0 | `mise install` (pinned in `mise.toml`) | Generate `.github/workflows/*.yml` from `ci/ci.cue` (docs/ci.md) | https://cuelang.org/ |
 
 ## CI

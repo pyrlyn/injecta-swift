@@ -30,3 +30,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `swift build` and `swift test` 
 Xcode 27 (`runs-on: xcode-27`; `macos-latest` is the macOS 26 image and does not ship Xcode 27)
 and on Linux in the `swift:6.4.0-noble` container. `swift test` includes the docs-freshness
 check (`DocsTests`).
+
+### T10. Install through SwiftPM and CocoaPods
+
+`InjectaSwift.podspec` (module `Injecta`, version 0.1.0, the platforms of `Package.swift`). The pod
+builds the macros and `injecta-check` with SwiftPM in a script phase (`CocoaPods/build-tools.sh`);
+`CocoaPods/check.sh` stands in for `InjectaCheckPlugin` in an app target. Checked with
+`pod lib lint` on macOS and iOS and with a consumer project per package manager. Not tagged and not
+on the CocoaPods trunk.

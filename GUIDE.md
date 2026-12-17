@@ -205,7 +205,7 @@ a second container for tests.
 SwiftPM:
 
 ```swift
-.package(path: "../injecta-swift"),
+.package(url: "https://github.com/pyrlyn/injecta-swift.git", branch: "main"),
 .target(
   name: "App",
   dependencies: [.product(name: "Injecta", package: "injecta-swift")],
@@ -216,6 +216,29 @@ SwiftPM:
 Xcode: add the package, then the target's Build Phases → Run Build Tool Plug-ins →
 `InjectaCheckPlugin`. Without the plugin, write the conformance lines yourself, one per auto-wired
 type.
+
+### CocoaPods
+
+CocoaPods has no build-tool plugins. The `InjectaSwift` pod builds `injecta-check` next to the
+macros, and a script phase runs it. With the app's sources in `App/`:
+
+```ruby
+target 'App' do
+  pod 'InjectaSwift', :git => 'https://github.com/pyrlyn/injecta-swift.git', :branch => 'main'
+  script_phase :name => 'Injecta graph check',
+    :script => '"${PODS_ROOT}/InjectaSwift/CocoaPods/check.sh" ' \
+               '"${SRCROOT}/App/Injecta.generated.swift" "${SRCROOT}/App"',
+    :execution_position => :before_compile,
+    :always_out_of_date => '1'
+end
+```
+
+1. The first argument is the file the script writes, the others are the directories it checks.
+   Create the file empty and add it to the app target once.
+2. Set `ENABLE_USER_SCRIPT_SANDBOXING` to `NO` on the app target, or Xcode stops the script from
+   reading your sources and writing that file.
+
+To skip the script, write the conformance lines by hand, as without the plugin.
 
 A debug build whose plugin was not attached, and whose lines were not written by hand, still
 compiles: constructing the container traps with `missingPluginMessage`, which names

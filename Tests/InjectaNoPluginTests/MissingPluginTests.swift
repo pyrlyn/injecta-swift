@@ -37,11 +37,14 @@ import Testing
     #expect(HandWired.injectaGraph.issues().isEmpty)
   }
 
-  @Test func aMissingConformanceTrapsAndNamesThePlugin() async {
-    let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
-      _ = Broken(value: 1)
+  // Exit tests start a process, which iOS, tvOS, watchOS and visionOS do not allow.
+  #if os(macOS) || os(Linux)
+    @Test func aMissingConformanceTrapsAndNamesThePlugin() async {
+      let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+        _ = Broken(value: 1)
+      }
+      let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
+      #expect(stderr.contains(missingPluginMessage("Leaf")))
     }
-    let stderr = String(decoding: result?.standardErrorContent ?? [], as: UTF8.self)
-    #expect(stderr.contains(missingPluginMessage("Leaf")))
-  }
+  #endif
 #endif
