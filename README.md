@@ -85,6 +85,8 @@ script phase that replaces `InjectaCheckPlugin`.
 
 Docs:
 
+- [docs/Home.md](docs/Home.md): the documentation map (an Obsidian vault; overview, architecture,
+  modules, build).
 - [GUIDE.md](GUIDE.md): the full guide.
 - [TESTING.md](TESTING.md): test-only overrides, deterministic stubs and spies.
 - [AGENTS.md](AGENTS.md): rules for coding agents. `CLAUDE.md` is a symlink to it.
