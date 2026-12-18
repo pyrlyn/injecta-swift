@@ -44,7 +44,7 @@ final class ContainerMacroTests: XCTestCase {
 
           /// Replacements for tests and previews. A singleton set here is the value from the start
           /// (no cost on the resolve path); a transient set here is called instead of its provider.
-          struct Overrides: Sendable {
+          struct Overrides: @unchecked Sendable {
             var core: (any CoreClient)? = nil
             var settings: (@Sendable () -> SettingsStore)? = nil
             init() {
@@ -226,5 +226,72 @@ final class ContainerMacroTests: XCTestCase {
     XCTAssertTrue(expanded.contains("struct Overrides {"), expanded)
     XCTAssertTrue(expanded.contains("var settings: (() -> SettingsStore)? = nil"), expanded)
     XCTAssertTrue(expanded.contains("nonisolated static let injectaGraph"), expanded)
+  }
+
+  func testKeywordEntryNamesAreEscapedInGeneratedCode() {
+    let provider = expand(
+      """
+      @Container
+      final class G {
+        let x: Int
+        @Provides(.singleton) func makeDefault(x: Int) -> Int { x }
+        @Provides(.transient) func makeRepeat(x: Int) -> Int { x }
+      }
+      """
+    ).filter { !$0.isWhitespace }
+    XCTAssertTrue(provider.contains("var`default`:Int"), provider)
+    XCTAssertTrue(provider.contains("var`repeat`:Int"), provider)
+    XCTAssertEqual(provider.components(separatedBy: "var`default`:").count - 1, 2, provider)
+
+    let singleton = expand(
+      """
+      @Container
+      final class G {
+        @Singleton var `default`: Store
+      }
+      """
+    ).filter { !$0.isWhitespace }
+    XCTAssertTrue(singleton.contains("privatelet_injecta_default=Injecta.Once<Store>()"), singleton)
+    XCTAssertTrue(singleton.contains("_injecta_default.get"), singleton)
+    XCTAssertTrue(singleton.contains("overrides.`default`"), singleton)
+  }
+
+  func testAnUnannotatedConstantIsAnEntry() {
+    let diagnostics = expandDiagnostics(
+      """
+      @Container
+      final class G {
+        let count = 3
+        @Provides(.singleton) func makeDouble(count: Int) -> Int { count * 2 }
+      }
+      """
+    )
+    XCTAssertEqual(diagnostics, [])
+    let expanded = expand(
+      """
+      @Container
+      final class G {
+        let count = 3
+      }
+      """
+    )
+    XCTAssertTrue(expanded.contains("name: \"count\", lifetime: .input"), expanded)
+  }
+
+  func testAnEntryNamedOverridesIsRejected() {
+    let diagnostics = expandDiagnostics(
+      """
+      @Container
+      final class G {
+        let overrides: Int
+      }
+      """
+    )
+    XCTAssertEqual(
+      diagnostics,
+      [
+        "an entry cannot be named `overrides`: the container's `init` uses that name for "
+          + "its `Overrides` parameter. Rename the entry"
+      ])
   }
 }
