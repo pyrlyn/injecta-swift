@@ -1,3 +1,10 @@
+---
+title: CI
+tags:
+  - injecta-swift
+  - guide
+---
+
 # CI
 
 The GitHub Actions workflows are generated from CUE, the same way as in

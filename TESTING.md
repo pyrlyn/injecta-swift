@@ -1,3 +1,10 @@
+---
+title: Test helpers
+tags:
+  - injecta-swift
+  - guide
+---
+
 # Test helpers
 
 Add the `InjectaTesting` product to your test target only. Keep using the real
