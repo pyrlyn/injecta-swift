@@ -60,6 +60,16 @@ workflows: ci: {
 				},
 			]
 		}
+		sonar: {
+			if:                "${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]') }}"
+			needs:             ["ci-config", "linux"]
+			"runs-on":         "ubuntu-latest"
+			"timeout-minutes": 15
+			steps: [
+				{uses: _actions.checkout, with: {"persist-credentials": false, "fetch-depth": 0}},
+				{uses: "SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079", env: SONAR_TOKEN: "${{ secrets.SONAR_TOKEN }}"},
+			]
+		}
 		macos: {
 			name:      "macOS (Xcode 27)"
 			"runs-on": "xcode-27"
