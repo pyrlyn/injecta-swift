@@ -7,7 +7,7 @@ final class MutableStore {
   var count = 0
 }
 
-@Container
+@Container(localOverrides: true)
 final class NonSendableGraph {
   @Singleton var store: MutableStore
   @Provides(.singleton) func makeDefault(store: MutableStore) -> Int { store.count }
@@ -24,6 +24,11 @@ struct RegressionTests {
     replacement.count = 7
     overrides.store = replacement
     #expect(NonSendableGraph(overrides: overrides).store.count == 7)
+  }
+
+  @Test func onlyCheckedOverridesConformToSendable() {
+    #expect(isSendable(AppGraph.Overrides.self))
+    #expect(!isSendable(NonSendableGraph.Overrides.self))
   }
 
   @Test func aProviderNamedAfterAKeywordGeneratesAUsableEntry() {

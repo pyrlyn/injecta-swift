@@ -39,11 +39,18 @@ public struct ContainerMacro: MemberMacro, ExtensionMacro {
         continue
       }
     }
-    // Unchecked, because the conformance should be conditional on the singleton types being
-    // `Sendable`, and a macro can add neither a conditional conformance nor an extension of the
-    // nested `Overrides`. It is sound for the container: a container that is `Sendable` already
-    // requires every singleton to be `Sendable`, because its `Once` cell is `Sendable` only then.
-    let overridesSendable = isolated ? "" : ": @unchecked Sendable"
+    // Overrides can travel independently of the container, so its Sendable conformance
+    // must be checked even when the container happens not to be shared.
+    var localOverrides = false
+    if case .argumentList(let arguments) = node.arguments, let argument = arguments.first {
+      guard let literal = argument.expression.as(BooleanLiteralExprSyntax.self) else {
+        context.report([Problem(
+          "`localOverrides` must be written as `true` or `false`.", at: argument.expression)])
+        return []
+      }
+      localOverrides = literal.literal.tokenKind == .keyword(.true)
+    }
+    let overridesSendable = isolated || localOverrides ? "" : ": Sendable"
     let overrides: DeclSyntax = """
       /// Replacements for tests and previews. A singleton set here is the value from the start
       /// (no cost on the resolve path); a transient set here is called instead of its provider.
