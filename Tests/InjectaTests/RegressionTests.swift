@@ -18,7 +18,9 @@ struct RegressionTests {
   @Test func aNonSendableSingletonCompilesInAContainerThatIsNotSendable() {
     let graph = NonSendableGraph()
     graph.store.count = 2
-    #expect(graph.store === graph.store)
+    let first = graph.store
+    let second = graph.store
+    #expect(first === second)
     var overrides = NonSendableGraph.Overrides()
     let replacement = MutableStore()
     replacement.count = 7
