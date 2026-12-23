@@ -10,7 +10,7 @@ package ci
 
 // Third-party actions of the build jobs stay on the major-version tags they used before the CUE migration,
 // so the generated workflows keep the same behaviour. The ci-config job pins by commit, as in cox and cargo-slim.
-_checkout: "actions/checkout@v4"
+_checkout: "actions/checkout@v7"
 _actions: {
 	checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" // v7.0.1
 	mise:     "jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92"  // v5.5.0
