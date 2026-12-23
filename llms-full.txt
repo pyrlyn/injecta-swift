@@ -187,6 +187,10 @@ A singleton override is stored in the cell during `init`, so it costs nothing on
 and the real provider never runs. Use the same container type in tests and previews; do not write
 a second container for tests.
 
+Nonisolated containers have compiler-checked `Sendable` overrides by default. Use
+`@Container(localOverrides: true)` when a container has non-Sendable singleton values, and keep
+those overrides and the graph on the same isolation. Global-actor containers are unchanged.
+
 ## Swift concurrency
 
 - A container whose entries are all `Sendable` can be `final class AppGraph: Sendable` and used

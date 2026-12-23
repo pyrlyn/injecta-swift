@@ -5,8 +5,8 @@ private final class Mutable { var count = 0 }
 
 // Overload resolution answers "is this Sendable" at compile time: the constrained overload wins
 // only when the conformance exists. A lost or over-broad conformance flips the answer.
-private func isSendable<T: Sendable>(_: T.Type) -> Bool { true }
-private func isSendable<T>(_: T.Type) -> Bool { false }
+func isSendable<T: Sendable>(_: T.Type) -> Bool { true }
+func isSendable<T>(_: T.Type) -> Bool { false }
 
 @MainActor
 @Injectable
