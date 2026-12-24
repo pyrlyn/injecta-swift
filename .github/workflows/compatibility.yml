@@ -16,7 +16,7 @@ jobs:
           - 6.3.3
     container: swift:${{ matrix.swift }}-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Toolchain
         run: swift --version
       - name: Build
