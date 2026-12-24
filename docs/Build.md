@@ -105,13 +105,15 @@ Details are in [[ci|CI workflows]].
 
 Defined in [ci/ci.cue](../ci/ci.cue).
 
-**CI** (`ci.yml`), on pushes to `main` and on every pull request:
+**CI** (`ci.yml`), on pushes to `main` and once for a pull request: when it is opened, reopened or
+marked ready for review. Drafts and later pushes start nothing; a `/ci` comment runs it for the last
+commit (see [[ci|CI workflows]]). The jobs run in this order, and a failed job stops the rest:
 
 | Job | Runner | Steps |
 | --- | --- | --- |
 | `ci-config` | `ubuntu-latest` | `mise run ci:check`, `mise run ci:test-gen` |
-| `macOS (Xcode 27)` | `xcode-27` | `swift build`, `swift test`, `brew install needle`, `./Benchmarks/needle-generate.sh --check`, `swift build --package-path Benchmarks` |
 | `Linux (Swift 6.4)` | `ubuntu-latest`, container `swift:6.4.4-noble` | `swift build`, `swift test`, then a build of the benchmark products `size-manual`, `size-injecta`, `size-factory`, `size-swinject`, `size-dependencies` and `size-needle` |
+| `macOS (Xcode 27)` | `xcode-27` | `swift build`, `swift test`, `brew install needle`, `./Benchmarks/needle-generate.sh --check`, `swift build --package-path Benchmarks` |
 
 The Linux job does not build `di-bench` or `size-resolver`: the comment in `ci/ci.cue` records
 that Resolver 1.5.1 does not compile on Linux.

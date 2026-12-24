@@ -16,16 +16,22 @@ The GitHub Actions workflows are generated from CUE, the same way as in
 | `scripts/ci_gen.py` | Writes `.github/workflows/<name>.yml` from `workflows.<name>` (standard library only) |
 | `scripts/test_ci_gen.py` | Unit tests of the generator (no network, no `cue`) |
 | `mise.toml` | Pins CUE 0.18.0 and defines the `ci:*` tasks |
-| `.github/workflows/ci.yml` | Generated: `CI` (ci-config, macOS Xcode 27, Linux Swift 6.4) |
+| `.github/workflows/ci.yml` | Generated: `CI` (ci-config, then Linux Swift 6.4, then macOS Xcode 27) |
+| `.github/workflows/ci-command.yml` | Generated: `CI command` (runs `CI` when someone comments `/ci`) |
 | `.github/workflows/compatibility.yml` | Generated: `Older Swift compatibility` (manual, Swift 6.2.4 and 6.3.3) |
 
 ## How it works
 
 - Each key of `workflows` in `ci/ci.cue` becomes `.github/workflows/<key>.yml`. The generator
   puts a `# Generated from ci/*.cue ...` header on top.
-- `CI` runs on pushes to `main` and on every pull request. Its jobs are unchanged from before the
-  migration: `macOS (Xcode 27)` on the `xcode-27` runner and `Linux (Swift 6.4)` in the
-  `swift:6.4.4-noble` container, each running `swift build` and `swift test`.
+- `CI` runs on pushes to `main` and once for a pull request: when it is opened, reopened or marked
+  ready for review. Drafts and later pushes start nothing.
+- The jobs run in order, and a failed job stops the rest: `ci-config`, then `Linux (Swift 6.4)` in
+  the `swift:6.4.4-noble` container, then `macOS (Xcode 27)` on the `xcode-27` runner. The last two
+  each run `swift build` and `swift test`.
+- Comment `/ci`, `run ci` or `запусти ci` on a pull request to run `CI` for its last commit. This
+  needs write access. GitHub does not count such a run on the pull request, so the `manual-result`
+  job copies its result to the commit as a status.
 - The new `ci-config` job installs the CUE pinned in `mise.toml` with `jdx/mise-action`, runs
   `mise run ci:check` and the generator tests. It fails when a committed workflow differs from what
   the CUE produces, when a generated workflow is missing, or when a workflow exists that is not

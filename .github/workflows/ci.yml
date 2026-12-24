@@ -4,12 +4,21 @@ name: CI
   push:
     branches:
       - main
-  pull_request: {}
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - ready_for_review
+  workflow_dispatch: {}
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.sha || github.event.pull_request.head.label || format('{0}:{1}', github.repository_owner, github.ref_name) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 jobs:
   ci-config:
     name: ci-config
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -21,6 +30,7 @@ jobs:
         run: mise run ci:test-gen
   macos:
     name: macOS (Xcode 27)
+    needs: linux
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +48,7 @@ jobs:
         run: swift build --package-path Benchmarks
   linux:
     name: Linux (Swift 6.4)
+    needs: ci-config
     runs-on: ubuntu-latest
     container: swift:6.4.4-noble
     steps:
@@ -50,3 +61,15 @@ jobs:
         run: swift test
       - name: Build benchmarks
         run: for product in size-manual size-injecta size-factory size-swinject size-dependencies size-needle; do swift build --package-path Benchmarks --product "$product" || exit 1; done
+  manual-result:
+    name: manual result
+    needs:
+      - ci-config
+      - linux
+      - macos
+    if: always() && github.event_name == 'workflow_dispatch'
+    permissions:
+      statuses: write
+    uses: pyrlyn/ci/.github/workflows/ci-report.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
+    with:
+      needs: ${{ toJSON(needs) }}
