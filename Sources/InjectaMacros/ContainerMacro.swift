@@ -26,16 +26,24 @@ public struct ContainerMacro: MemberMacro, ExtensionMacro {
     for entry in model.entries {
       switch entry.lifetime {
       case .singleton:
-        overrideFields.append("  \(access)var \(entry.name): (\(storable(entry.type)))? = nil")
-        seeds.append("    if let value = overrides.\(entry.name) { _injecta_\(entry.name).seed(value) }")
+        let codeName = escapedIdentifier(entry.name)
+        overrideFields.append("  \(access)var \(codeName): (\(storable(entry.type)))? = nil")
+        let cell = bareIdentifier(entry.name)
+        seeds.append("    if let value = overrides.\(codeName) { _injecta_\(cell).seed(value) }")
       case .transient:
         let sendable = isolated ? "" : "@Sendable "
-        overrideFields.append("  \(access)var \(entry.name): (\(sendable)() -> \(storable(entry.type)))? = nil")
+        let codeName = escapedIdentifier(entry.name)
+        overrideFields.append(
+          "  \(access)var \(codeName): (\(sendable)() -> \(storable(entry.type)))? = nil")
       case .input, .forward:
         continue
       }
     }
-    let overridesSendable = isolated ? "" : ": Sendable"
+    // Unchecked, because the conformance should be conditional on the singleton types being
+    // `Sendable`, and a macro can add neither a conditional conformance nor an extension of the
+    // nested `Overrides`. It is sound for the container: a container that is `Sendable` already
+    // requires every singleton to be `Sendable`, because its `Once` cell is `Sendable` only then.
+    let overridesSendable = isolated ? "" : ": @unchecked Sendable"
     let overrides: DeclSyntax = """
       /// Replacements for tests and previews. A singleton set here is the value from the start
       /// (no cost on the resolve path); a transient set here is called instead of its provider.
