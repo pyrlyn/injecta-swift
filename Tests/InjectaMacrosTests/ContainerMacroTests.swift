@@ -44,7 +44,7 @@ final class ContainerMacroTests: XCTestCase {
 
           /// Replacements for tests and previews. A singleton set here is the value from the start
           /// (no cost on the resolve path); a transient set here is called instead of its provider.
-          struct Overrides: @unchecked Sendable {
+          struct Overrides: Sendable {
             var core: (any CoreClient)? = nil
             var settings: (@Sendable () -> SettingsStore)? = nil
             init() {
@@ -79,6 +79,27 @@ final class ContainerMacroTests: XCTestCase {
         extension AppGraph: Injecta.Container {
         }
         """)
+  }
+
+  func testLocalOverridesDoNotClaimSendableConformance() {
+    let expanded = expand(
+      """
+      @Container(localOverrides: true)
+      final class G {
+        @Provides(.singleton) func makeStore() -> MutableStore { MutableStore() }
+      }
+      """)
+    XCTAssertTrue(expanded.contains("struct Overrides {"), expanded)
+    XCTAssertFalse(expanded.contains("struct Overrides:"), expanded)
+  }
+
+  func testLocalOverridesMustBeABooleanLiteral() {
+    let diagnostics = expandDiagnostics(
+      """
+      @Container(localOverrides: useLocalOverrides)
+      final class G {}
+      """)
+    XCTAssertEqual(diagnostics, ["`localOverrides` must be written as `true` or `false`."])
   }
 
   func testAMissingProviderLabelIsAnErrorAtTheParameter() {
@@ -293,5 +314,22 @@ final class ContainerMacroTests: XCTestCase {
         "an entry cannot be named `overrides`: the container's `init` uses that name for "
           + "its `Overrides` parameter. Rename the entry"
       ])
+  }
+
+  func testAConstantOrComputedPropertyNamedOverridesIsAccepted() {
+    let diagnostics = expandDiagnostics(
+      """
+      @Container
+      final class G {
+        let overrides: Int = 3
+      }
+
+      @Container
+      final class H {
+        var overrides: Int { 3 }
+      }
+      """
+    )
+    XCTAssertEqual(diagnostics, [])
   }
 }

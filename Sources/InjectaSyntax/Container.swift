@@ -152,8 +152,9 @@ public enum ContainerReader {
           continue
         }
         // `overrides` is the generated init's Overrides parameter: `self.overrides = overrides`
-        // would assign the input, and the Overrides could not be passed.
-        if name.trimmedDescription == "overrides" {
+        // would assign the input, and the Overrides could not be passed. A constant or computed
+        // property is not in the init, so it may have that name.
+        if isParameter && name.trimmedDescription == "overrides" {
           problems.append(
             Problem(
               "an entry cannot be named `overrides`: the container's `init` uses that name for "
