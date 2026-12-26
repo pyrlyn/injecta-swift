@@ -56,7 +56,7 @@ Open tasks in [plan.md](../plan.md):
 
 > [!note]
 > `plan.md` also lists T7 (Linux support) and T9 (Needle in the benchmarks) as open. The CI
-> definition in `ci/ci.cue` already builds and tests the package in a Linux container, and the
+> definition in `ci/cue/ci.cue` already builds and tests the package in a Linux container, and the
 > benchmark package already includes Needle.
 
 [roadmap.md](../roadmap.md) states that nothing is approved beyond `plan.md`.

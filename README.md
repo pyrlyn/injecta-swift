@@ -317,7 +317,7 @@ cd Benchmarks && ./measure.sh                     # benchmarks
 GitHub Actions (`.github/workflows/ci.yml`) runs `swift build` and `swift test` on Linux
 (Swift 6.4), then on macOS (Xcode 27). The test run includes the docs-freshness check. A pull request
 starts it once, when it is opened or marked ready for review; a `/ci` comment runs it again.
-The workflows are generated from CUE (`ci/ci.cue`); the `ci-config` job fails when the
+The workflows are generated from CUE (`ci/cue`); the `ci-config` job fails when the
 committed YAML drifts from it. See [docs/ci.md](docs/ci.md) for how to regenerate and test them.
 
 Project files: `plan.md` (tasks), `todo.md`, `done.md`, `roadmap.md`, `ideas.md`,

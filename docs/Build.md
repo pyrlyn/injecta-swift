@@ -16,7 +16,7 @@ How to build, test and measure the package, and what CI runs. The pinned tools a
 | --- | --- | --- |
 | Swift tools version | 6.2 | `Package.swift` |
 | Swift, macOS | Xcode 27 / Swift 6.4 | `toolchain.md`, the `xcode-27` CI runner |
-| Swift, Linux | `swift:6.4.4-noble` container | `ci/ci.cue` |
+| Swift, Linux | `swift:6.4.4-noble` container | `ci/cue/ci.cue` |
 | swift-syntax | from 604.0.0 | `Package.swift` |
 | CUE | 0.18.0 | `mise.toml` |
 | CocoaPods | 1.17.0 | `toolchain.md` |
@@ -90,20 +90,19 @@ python3 -m venv .charts-venv
 
 ## CI workflow tasks
 
-The workflows are generated from `ci/ci.cue`; never edit the YAML by hand. The tasks come from
+The workflows are generated from `ci/cue`; never edit the YAML by hand. The tasks come from
 `mise.toml`:
 
 ```sh
-mise run ci:gen        # regenerate .github/workflows/*.yml from ci/*.cue
+mise run ci:gen        # regenerate .github/workflows/*.yml from ci/cue
 mise run ci:check      # fail when the committed YAML differs
-mise run ci:test-gen   # unit tests of the generator
 ```
 
 Details are in [[ci|CI workflows]].
 
 ## What CI runs
 
-Defined in [ci/ci.cue](../ci/ci.cue).
+Defined in [ci/cue](../ci/cue).
 
 **CI** (`ci.yml`), on pushes to `main` and once for a pull request: when it is opened, reopened or
 marked ready for review. Drafts and later pushes start nothing; a `/ci` comment runs it for the last
@@ -111,11 +110,11 @@ commit (see [[ci|CI workflows]]). The jobs run in this order, and a failed job s
 
 | Job | Runner | Steps |
 | --- | --- | --- |
-| `ci-config` | `ubuntu-latest` | `mise run ci:check`, `mise run ci:test-gen` |
+| `ci-config` | `ubuntu-latest` | `bash ci/cue/gen.sh check` |
 | `Linux (Swift 6.4)` | `ubuntu-latest`, container `swift:6.4.4-noble` | `swift build`, `swift test`, then a build of the benchmark products `size-manual`, `size-injecta`, `size-factory`, `size-swinject`, `size-dependencies` and `size-needle` |
 | `macOS (Xcode 27)` | `xcode-27` | `swift build`, `swift test`, `brew install needle`, `./Benchmarks/needle-generate.sh --check`, `swift build --package-path Benchmarks` |
 
-The Linux job does not build `di-bench` or `size-resolver`: the comment in `ci/ci.cue` records
+The Linux job does not build `di-bench` or `size-resolver`: the comment in `ci/cue/ci.cue` records
 that Resolver 1.5.1 does not compile on Linux.
 
 **Older Swift compatibility** (`compatibility.yml`), started manually: `swift build` and
