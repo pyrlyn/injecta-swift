@@ -6,3 +6,5 @@ Benchmarks/.build-*/
 Benchmarks/.swiftpm/
 *.xcodeproj/xcuserdata/
 __pycache__/
+.obsidian/workspace*.json
+.obsidian/cache

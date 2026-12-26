@@ -42,7 +42,7 @@ def cue_export(expression: str, out: str) -> str:
 def render(export: Exporter) -> dict[str, str]:
     """Returns the expected content of every workflow file, keyed by file name."""
     names = sorted(json.loads(export("workflows", "json")))
-    return {f"{name}.yml": HEADER + export(f"workflows.{name}", "yaml") for name in names}
+    return {f"{name}.yml": HEADER + export(f'workflows["{name}"]', "yaml") for name in names}
 
 
 def existing(directory: Path) -> dict[str, str]:

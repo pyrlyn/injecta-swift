@@ -85,6 +85,8 @@ script phase that replaces `InjectaCheckPlugin`.
 
 Docs:
 
+- [docs/Home.md](docs/Home.md): the documentation map (an Obsidian vault; overview, architecture,
+  modules, build).
 - [GUIDE.md](GUIDE.md): the full guide.
 - [TESTING.md](TESTING.md): test-only overrides, deterministic stubs and spies.
 - [AGENTS.md](AGENTS.md): rules for coding agents. `CLAUDE.md` is a symlink to it.
@@ -312,8 +314,9 @@ INJECTA_BLESS=1 swift test --filter DocsTests     # regenerate llms.txt and llms
 cd Benchmarks && ./measure.sh                     # benchmarks
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `swift build` and `swift test` on macOS
-(Xcode 27) and Linux (Swift 6.4). The test run includes the docs-freshness check.
+GitHub Actions (`.github/workflows/ci.yml`) runs `swift build` and `swift test` on Linux
+(Swift 6.4), then on macOS (Xcode 27). The test run includes the docs-freshness check. A pull request
+starts it once, when it is opened or marked ready for review; a `/ci` comment runs it again.
 The workflows are generated from CUE (`ci/ci.cue`); the `ci-config` job fails when the
 committed YAML drifts from it. See [docs/ci.md](docs/ci.md) for how to regenerate and test them.
 
