@@ -121,6 +121,26 @@ extension DeclModifierListSyntax {
   }
 }
 
+/// `name` as it can appear in generated code: unchanged when written in backticks already,
+/// in backticks when it is a keyword (`default`, `repeat`), otherwise unchanged.
+public func escapedIdentifier(_ name: String) -> String {
+  guard !name.hasPrefix("`") else { return name }
+  let keywords: Set<String> = [
+    "associatedtype", "borrowing", "case", "catch", "class", "consuming", "continue", "default",
+    "defer", "deinit", "do", "else", "enum", "extension", "fallthrough", "false", "fileprivate",
+    "for", "func", "guard", "if", "import", "in", "init", "inout", "internal", "is", "let", "nil",
+    "operator", "private", "protocol", "public", "repeat", "rethrows", "return", "self", "Self",
+    "static", "struct", "subscript", "super", "switch", "throw", "throws", "true", "try", "type",
+    "typealias", "var", "where", "while", "as", "break", "Any",
+  ]
+  return keywords.contains(name) ? "`" + name + "`" : name
+}
+
+/// `name` without the backticks of a raw identifier, for building a new identifier from it.
+public func bareIdentifier(_ name: String) -> String {
+  name.hasPrefix("`") && name.hasSuffix("`") ? String(name.dropFirst().dropLast()) : name
+}
+
 public func lowerFirst(_ text: some StringProtocol) -> String {
   text.prefix(1).lowercased() + text.dropFirst()
 }

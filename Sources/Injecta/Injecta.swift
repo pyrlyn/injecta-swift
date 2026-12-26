@@ -84,13 +84,14 @@ public macro Inject() = #externalMacro(module: "InjectaMacros", type: "InjectMac
 /// Generates `init(<inputs>, overrides: Overrides = Overrides())`, the `Overrides` struct and
 /// `injectaGraph`, and checks the graph it can see: a provider label with no entry, a cycle and a
 /// captive transient are compile errors (warning for captive) at the offending line.
+/// Use `@Container(localOverrides: true)` for local, non-Sendable singleton overrides.
 ///
 /// An auto-wired type needs one more line, `extension <Container>: <Type>.Needs {}`, because a
 /// macro may only add conformances it declares up front. `InjectaCheckPlugin` generates these
 /// lines for the whole target (and checks the graph across files); without the plugin, write them.
 @attached(member, names: named(init), named(Overrides), named(injectaGraph), named(_injectaOverrides))
 @attached(extension, conformances: Container)
-public macro Container() = #externalMacro(module: "InjectaMacros", type: "ContainerMacro")
+public macro Container(localOverrides: Bool = false) = #externalMacro(module: "InjectaMacros", type: "ContainerMacro")
 
 /// One value per container instance, built on first access (or in `init` with `.eager`), from
 /// the type's `@Injectable` initializer.

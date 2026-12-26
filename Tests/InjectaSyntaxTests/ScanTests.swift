@@ -124,3 +124,46 @@ private func scan(_ files: [String: String]) -> TargetScan {
     "extension Plain: Repo.Needs {}",
   ])
 }
+
+@Test func nestedInjectablesWithTheSameSimpleNameKeepTheirOwnNeeds() {
+  let result = scan([
+    "All.swift": """
+      enum M2 { @Injectable struct Repo { let b: String } }
+      enum M1 { @Injectable struct Repo { let a: Int } }
+      @Container final class G {
+        let b: String
+        @Singleton var r: M2.Repo
+      }
+      """
+  ])
+  #expect(result.diagnostics().isEmpty)
+  #expect(result.needs(of: "M2.Repo")?.edges == ["b"])
+  #expect(result.needs(of: "M1.Repo")?.edges == ["a"])
+}
+
+@Test func aNestedInjectableReportsItsOwnMissingNeed() {
+  let result = scan([
+    "All.swift": """
+      enum M2 { @Injectable struct Repo { let b: String } }
+      enum M1 { @Injectable struct Repo { let r: M2.Repo } }
+      @Container final class G {
+        @Singleton var r: M2.Repo
+        @Singleton var m: M1.Repo
+      }
+      """
+  ])
+  let lines = result.diagnostics().map(\.line)
+  #expect(lines.contains { $0.contains("'r' needs 'b'") }, "\(lines)")
+  #expect(!lines.contains { $0.contains("dependency cycle") }, "\(lines)")
+}
+
+@Test func anAmbiguousSimpleNameMatchesNoNestedInjectable() {
+  let result = scan([
+    "All.swift": """
+      enum M1 { @Injectable struct Repo { let a: Int } }
+      enum M2 { @Injectable struct Repo { let b: String } }
+      """
+  ])
+  #expect(result.needs(of: "Repo") == nil)
+  #expect(result.needs(of: "Module.M1.Repo")?.edges == ["a"])
+}

@@ -12,6 +12,8 @@ public struct TargetScan {
     public var converter: SourceLocationConverter
   }
 
+  /// Keyed by the type's qualified name (`M2.Repo`), so nested types that share a simple name
+  /// stay apart.
   public var injectables: [String: Located<InjectableModel>] = [:]
   public var containers: [Located<ContainerModel>] = []
 
@@ -22,9 +24,9 @@ public struct TargetScan {
     let converter = SourceLocationConverter(fileName: file, tree: tree)
     let visitor = DeclarationVisitor(viewMode: .sourceAccurate)
     visitor.walk(tree)
-    for decl in visitor.injectables {
+    for (decl, path) in visitor.injectables {
       if let model = InjectableReader.read(decl).0 {
-        injectables[model.typeName] = Located(value: model, file: file, converter: converter)
+        injectables[path] = Located(value: model, file: file, converter: converter)
       }
     }
     for decl in visitor.containers {
@@ -34,11 +36,25 @@ public struct TargetScan {
     }
   }
 
-  /// The needs of an auto-wired type, when this target declares it (`Module.Type` matches `Type`).
+  /// The needs of an auto-wired type, when this target declares it. `Module.Type` matches `Type`,
+  /// and a nested type matches by the trailing components of its qualified name (`M2.Repo`).
+  /// A simple name that several nested types share is ambiguous and matches none of them.
   /// Deferred needs (`Lazy<T>`, `() -> T`) are listed apart from the edges.
   public func needs(of type: String) -> (edges: [String], deferred: [String])? {
-    let simple = type.split(separator: ".").last.map(String.init) ?? type
-    guard let dependencies = injectables[simple]?.value.dependencies else { return nil }
+    let written = type.split(separator: ".").map(String.init)
+    var candidates = injectables.filter { key, _ in
+      let declared = key.split(separator: ".").map(String.init)
+      if declared.count >= written.count {
+        return Array(declared.suffix(written.count)) == written
+      }
+      // The written name carries a module (or other) prefix the declaration does not have.
+      return Array(written.suffix(declared.count)) == declared
+    }
+    if candidates.count > 1, let exact = injectables[type] {
+      candidates = [type: exact]
+    }
+    guard candidates.count == 1, let dependencies = candidates.values.first?.value.dependencies
+    else { return nil }
     return (
       edges: dependencies.filter { !$0.deferred }.map(\.label),
       deferred: dependencies.filter(\.deferred).map(\.label))
@@ -83,15 +99,49 @@ public struct TargetScan {
 }
 
 private final class DeclarationVisitor: SyntaxVisitor {
-  var injectables: [any DeclGroupSyntax] = []
+  /// Each injectable with its qualified name (`Outer.Inner`).
+  var injectables: [(decl: any DeclGroupSyntax, path: String)] = []
   var containers: [any DeclGroupSyntax] = []
+  private var scope: [String] = []
 
-  private func sort(_ decl: some DeclGroupSyntax) {
-    if decl.attributes.attribute(Attribute.injectable) != nil { injectables.append(decl) }
+  private func sort(_ decl: some DeclGroupSyntax, name: TokenSyntax) {
+    if decl.attributes.attribute(Attribute.injectable) != nil {
+      let path = (scope + [name.trimmedDescription]).joined(separator: ".")
+      injectables.append((decl, path))
+    }
     if decl.attributes.attribute(Attribute.container) != nil { containers.append(decl) }
   }
 
-  override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind { sort(node); return .visitChildren }
-  override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind { sort(node); return .visitChildren }
-  override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind { sort(node); return .visitChildren }
+  private func enter(_ name: some StringProtocol) -> SyntaxVisitorContinueKind {
+    scope.append(String(name))
+    return .visitChildren
+  }
+
+  override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
+    sort(node, name: node.name)
+    return enter(node.name.trimmedDescription)
+  }
+  override func visitPost(_ node: StructDeclSyntax) { scope.removeLast() }
+
+  override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
+    sort(node, name: node.name)
+    return enter(node.name.trimmedDescription)
+  }
+  override func visitPost(_ node: ClassDeclSyntax) { scope.removeLast() }
+
+  override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
+    sort(node, name: node.name)
+    return enter(node.name.trimmedDescription)
+  }
+  override func visitPost(_ node: ActorDeclSyntax) { scope.removeLast() }
+
+  override func visit(_ node: EnumDeclSyntax) -> SyntaxVisitorContinueKind {
+    enter(node.name.trimmedDescription)
+  }
+  override func visitPost(_ node: EnumDeclSyntax) { scope.removeLast() }
+
+  override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
+    enter(node.extendedType.trimmedDescription)
+  }
+  override func visitPost(_ node: ExtensionDeclSyntax) { scope.removeLast() }
 }

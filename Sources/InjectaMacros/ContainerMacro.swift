@@ -26,16 +26,31 @@ public struct ContainerMacro: MemberMacro, ExtensionMacro {
     for entry in model.entries {
       switch entry.lifetime {
       case .singleton:
-        overrideFields.append("  \(access)var \(entry.name): (\(storable(entry.type)))? = nil")
-        seeds.append("    if let value = overrides.\(entry.name) { _injecta_\(entry.name).seed(value) }")
+        let codeName = escapedIdentifier(entry.name)
+        overrideFields.append("  \(access)var \(codeName): (\(storable(entry.type)))? = nil")
+        let cell = bareIdentifier(entry.name)
+        seeds.append("    if let value = overrides.\(codeName) { _injecta_\(cell).seed(value) }")
       case .transient:
         let sendable = isolated ? "" : "@Sendable "
-        overrideFields.append("  \(access)var \(entry.name): (\(sendable)() -> \(storable(entry.type)))? = nil")
+        let codeName = escapedIdentifier(entry.name)
+        overrideFields.append(
+          "  \(access)var \(codeName): (\(sendable)() -> \(storable(entry.type)))? = nil")
       case .input, .forward:
         continue
       }
     }
-    let overridesSendable = isolated ? "" : ": Sendable"
+    // Overrides can travel independently of the container, so its Sendable conformance
+    // must be checked even when the container happens not to be shared.
+    var localOverrides = false
+    if case .argumentList(let arguments) = node.arguments, let argument = arguments.first {
+      guard let literal = argument.expression.as(BooleanLiteralExprSyntax.self) else {
+        context.report([Problem(
+          "`localOverrides` must be written as `true` or `false`.", at: argument.expression)])
+        return []
+      }
+      localOverrides = literal.literal.tokenKind == .keyword(.true)
+    }
+    let overridesSendable = isolated || localOverrides ? "" : ": Sendable"
     let overrides: DeclSyntax = """
       /// Replacements for tests and previews. A singleton set here is the value from the start
       /// (no cost on the resolve path); a transient set here is called instead of its provider.

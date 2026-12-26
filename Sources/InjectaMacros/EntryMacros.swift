@@ -17,7 +17,7 @@ private struct EntryShape {
         let identifier = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier,
         let type = binding.typeAnnotation?.type
       else { return nil }
-      name = identifier.text
+      name = identifier.trimmedDescription
       self.type = type.trimmedDescription
       access = variable.modifiers.accessPrefix
       build = "\(self.type)(injecting: self)"
@@ -32,7 +32,7 @@ private struct EntryShape {
       access = function.modifiers.accessPrefix
       let arguments = function.signature.parameterClause.parameters.map { parameter -> String in
         let shape = DependencyShape.read(parameter.type, attributes: parameter.attributes)
-        let name = parameter.firstName.text
+        let name = parameter.firstName.trimmedDescription
         switch shape.wrap {
         case .direct:
           return "\(name): self.\(name)"
@@ -67,16 +67,19 @@ private struct EntryShape {
   }
 
   var singletonGetter: String {
-    if isFunction { return "_injecta_\(name).get { \(build) }" }
-    return "_injecta_\(name).get {\n\(debugInject)\n}"
+    if isFunction { return "_injecta_\(bareIdentifier(name)).get { \(build) }" }
+    return "_injecta_\(bareIdentifier(name)).get {\n\(debugInject)\n}"
   }
 
   var transientGetter: String {
-    let prelude = "if let make = _injectaOverrides.\(name) { return make() }\n"
+    let prelude = "if let make = _injectaOverrides.\(codeName) { return make() }\n"
     if isFunction { return prelude + "return \(build)" }
     return prelude + debugInject
   }
-  var storage: DeclSyntax { "private let _injecta_\(raw: name) = Injecta.Once<\(raw: storable(type))>()" }
+  var codeName: String { escapedIdentifier(name) }
+  var storage: DeclSyntax {
+    "private let _injecta_\(raw: bareIdentifier(name)) = Injecta.Once<\(raw: storable(type))>()"
+  }
 }
 
 /// `@Singleton`: a getter over a `Once` cell, and the cell.
@@ -123,9 +126,13 @@ public struct ProvidesMacro: PeerMacro {
     guard let shape = EntryShape(declaration), shape.isFunction else { return [] }
     let type = storable(shape.type)
     if Provision(node) == .transient {
-      return ["\(raw: shape.access)var \(raw: shape.name): \(raw: type) {\n\(raw: shape.transientGetter)\n}"]
+      let decl: DeclSyntax =
+        "\(raw: shape.access)var \(raw: shape.codeName): \(raw: type) {\n\(raw: shape.transientGetter)\n}"
+      return [decl]
     }
-    return [shape.storage, "\(raw: shape.access)var \(raw: shape.name): \(raw: type) { \(raw: shape.singletonGetter) }"]
+    let decl: DeclSyntax =
+      "\(raw: shape.access)var \(raw: shape.codeName): \(raw: type) { \(raw: shape.singletonGetter) }"
+    return [shape.storage, decl]
   }
 }
 
@@ -139,6 +146,6 @@ public struct ForwardMacro: AccessorMacro {
     guard let variable = declaration.as(VariableDeclSyntax.self),
       let name = variable.bindings.first?.pattern.as(IdentifierPatternSyntax.self)?.identifier
     else { return [] }
-    return ["get { parent.\(raw: name.text) }"]
+    return ["get { parent.\(raw: name.trimmedDescription) }"]
   }
 }
