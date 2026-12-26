@@ -144,15 +144,24 @@ public enum ContainerReader {
       for binding in variable.bindings {
         guard let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier else { continue }
         let isParameter = binding.initializer == nil && binding.accessorBlock == nil
-        guard let type = binding.typeAnnotation?.type else {
-          if isParameter {
-            problems.append(Problem("an input needs a type annotation", at: binding))
-          }
+        // A constant or computed property is an entry even without an annotation: its type is
+        // only used in messages. An init parameter needs one, because it is written into `init`.
+        let type = binding.typeAnnotation?.type
+        if type == nil && isParameter {
+          problems.append(Problem("an input needs a type annotation", at: binding))
           continue
+        }
+        // `overrides` is the generated init's Overrides parameter: `self.overrides = overrides`
+        // would assign the input, and the Overrides could not be passed.
+        if name.trimmedDescription == "overrides" {
+          problems.append(
+            Problem(
+              "an entry cannot be named `overrides`: the container's `init` uses that name for "
+                + "its `Overrides` parameter. Rename the entry", at: binding))
         }
         entries.append(
           Entry(
-            name: name.trimmedDescription, lifetime: .input, type: type.trimmedDescription,
+            name: name.trimmedDescription, lifetime: .input, type: type?.trimmedDescription ?? "",
             dependencies: [], make: nil, eager: false, isInitParameter: isParameter,
             node: Syntax(binding)))
       }
