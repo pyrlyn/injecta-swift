@@ -87,13 +87,13 @@ public struct ContainerMacro: MemberMacro, ExtensionMacro {
       let needs: String
       let deferred: String
       if let dependencies = entry.dependencies {
-        needs = list(dependencies.filter { !$0.deferred }.map(\.label))
-        deferred = list(dependencies.filter(\.deferred).map(\.label))
+        needs = list(dependencies.filter { !$0.deferred }.map { bareIdentifier($0.label) })
+        deferred = list(dependencies.filter(\.deferred).map { bareIdentifier($0.label) })
       } else {
         needs = "\(entry.type).injectaDependencies"
         deferred = "\(entry.type).injectaDeferred"
       }
-      return "      Injecta.Node(name: \"\(entry.name)\", lifetime: .\(entry.lifetime.rawValue), "
+      return "      Injecta.Node(name: \"\(bareIdentifier(entry.name))\", lifetime: .\(entry.lifetime.rawValue), "
         + "type: \(literal(entry.type)), dependencies: \(needs), deferred: \(deferred)),"
     }
     let graph: DeclSyntax = """

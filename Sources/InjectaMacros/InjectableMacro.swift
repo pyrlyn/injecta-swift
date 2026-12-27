@@ -19,10 +19,11 @@ public struct InjectableMacro: ExtensionMacro {
     // A global-actor type's statics are isolated; the graph is read from anywhere.
     let nonisolated = model.globalActor == nil ? "" : "nonisolated "
     let requirements = model.dependencies
-      .map { "  var \($0.label): \(storable($0.type)) { get }" }
+      .map { "  var \(escapedIdentifier(bareIdentifier($0.label))): \(storable($0.type)) { get }" }
       .joined(separator: "\n")
-    let edges = model.dependencies.filter { !$0.deferred }.map { "\"\($0.label)\"" }
-    let deferred = model.dependencies.filter(\.deferred).map { "\"\($0.label)\"" }
+    // Graph names carry no backticks, so they match the container's entry names.
+    let edges = model.dependencies.filter { !$0.deferred }.map { "\"\(bareIdentifier($0.label))\"" }
+    let deferred = model.dependencies.filter(\.deferred).map { "\"\(bareIdentifier($0.label))\"" }
     let arguments = model.dependencies.map { passed($0) }.joined(separator: ", ")
     let initializer = model.kind == .class ? "convenience init" : "init"
     // A `Lazy` or `@Sendable` factory captures its source. `Needs: Sendable` makes that source

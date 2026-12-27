@@ -94,6 +94,25 @@ extension AttributeListSyntax {
   }
 }
 
+extension PatternBindingListSyntax {
+  /// The written type of each binding: its own annotation or, in `let a, b: Int`, the annotation
+  /// of the next binding that has one (Swift applies it to the names before it). `nil` when the
+  /// type is inferred.
+  public var annotatedTypes: [TypeSyntax?] {
+    var types: [TypeSyntax?] = []
+    var carried: TypeSyntax?
+    for binding in reversed() {
+      if let type = binding.typeAnnotation?.type {
+        carried = type
+      } else if binding.initializer != nil || binding.accessorBlock != nil {
+        carried = nil
+      }
+      types.append(binding.typeAnnotation?.type ?? carried)
+    }
+    return types.reversed()
+  }
+}
+
 extension AttributeSyntax {
   public var simpleName: String {
     let full = attributeName.trimmedDescription

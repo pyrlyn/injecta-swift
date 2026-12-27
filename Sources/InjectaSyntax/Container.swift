@@ -44,15 +44,16 @@ public struct ContainerModel {
         let edges: [String]
         let deferred: [String]
         if let dependencies = entry.dependencies {
-          edges = dependencies.filter { !$0.deferred }.map(\.label)
-          deferred = dependencies.filter(\.deferred).map(\.label)
+          edges = dependencies.filter { !$0.deferred }.map { bareIdentifier($0.label) }
+          deferred = dependencies.filter(\.deferred).map { bareIdentifier($0.label) }
         } else if let wired = autoWired(entry.type) {
-          (edges, deferred) = (wired.edges, wired.deferred)
+          (edges, deferred) = (wired.edges.map(bareIdentifier), wired.deferred.map(bareIdentifier))
         } else {
           (edges, deferred) = ([], [])
         }
+        // Names without backticks: `@Singleton var `default`` and a `default:` label are one entry.
         return Node(
-          name: entry.name, lifetime: entry.lifetime, type: entry.type, dependencies: edges,
+          name: bareIdentifier(entry.name), lifetime: entry.lifetime, type: entry.type, dependencies: edges,
           deferred: deferred)
       })
   }
@@ -67,18 +68,23 @@ public struct ContainerModel {
     for issue in graph.issues() {
       switch issue {
       case .missing(let name, let dependency):
-        guard let entry = entries.first(where: { $0.name == name }) else { continue }
-        let node = entry.dependencies?.first { $0.label == dependency }?.node ?? entry.node
+        guard let entry = entry(named: name) else { continue }
+        let node = entry.dependencies?.first { bareIdentifier($0.label) == dependency }?.node ?? entry.node
         problems.append(Problem(issue.description, at: node))
       case .cycle(let path):
-        guard let entry = entries.first(where: { $0.name == path[0] }) else { continue }
+        guard let entry = entry(named: path[0]) else { continue }
         problems.append(Problem(issue.description, at: entry.node))
       case .captive(let singleton, _):
-        guard let entry = entries.first(where: { $0.name == singleton }) else { continue }
+        guard let entry = entry(named: singleton) else { continue }
         problems.append(Problem(issue.description, at: entry.node, severity: .warning))
       }
     }
     return problems
+  }
+
+  /// The entry a graph node names (graph names carry no backticks).
+  private func entry(named name: String) -> Entry? {
+    entries.first { bareIdentifier($0.name) == name }
   }
 }
 
@@ -106,7 +112,7 @@ public enum ContainerReader {
       }
     }
     var seen: Set<String> = []
-    for entry in entries where !seen.insert(entry.name).inserted {
+    for entry in entries where !seen.insert(bareIdentifier(entry.name)).inserted {
       problems.append(
         Problem(
           "'\(entry.name)' is declared twice; each entry needs its own name", at: entry.node))
@@ -141,12 +147,12 @@ public enum ContainerReader {
     guard let lifetime else {
       // A plain member is something the container already provides: an init input when it is
       // stored without a value, a constant or computed property otherwise.
-      for binding in variable.bindings {
+      for (binding, annotated) in zip(variable.bindings, variable.bindings.annotatedTypes) {
         guard let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier else { continue }
         let isParameter = binding.initializer == nil && binding.accessorBlock == nil
         // A constant or computed property is an entry even without an annotation: its type is
         // only used in messages. An init parameter needs one, because it is written into `init`.
-        let type = binding.typeAnnotation?.type
+        let type = annotated
         if type == nil && isParameter {
           problems.append(Problem("an input needs a type annotation", at: binding))
           continue
