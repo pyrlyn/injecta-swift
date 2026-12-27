@@ -75,7 +75,7 @@ Rules:
 `@Injectable` lets a container build the type. It picks the initializer marked `@Inject`, else the
 only initializer, else a struct's memberwise initializer. Every argument label without a default
 value is an entry the container must provide under that name; defaulted arguments keep their
-defaults.
+defaults (in a memberwise initializer that includes a `var` of optional type, which starts as `nil`).
 
 ```swift
 @MainActor
