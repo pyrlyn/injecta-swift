@@ -277,6 +277,32 @@ final class ContainerMacroTests: XCTestCase {
     XCTAssertTrue(singleton.contains("overrides.`default`"), singleton)
   }
 
+  func testOneAnnotationForSeveralInputsMakesEachAnInput() {
+    let source = """
+      @Container
+      final class G {
+        let width, height: Int
+      }
+      """
+    XCTAssertEqual(expandDiagnostics(source), [])
+    let expanded = expand(source).filter { !$0.isWhitespace }
+    XCTAssertTrue(expanded.contains("init(width:Int,height:Int,overrides:Overrides=Overrides())"), expanded)
+  }
+
+  func testABacktickedEntryMatchesAKeywordLabel() {
+    let source = """
+      @Container
+      final class G {
+        @Singleton var `default`: Store
+        @Provides(.singleton) func makeCount(default: Store) -> Int { 1 }
+      }
+      """
+    XCTAssertEqual(expandDiagnostics(source), [])
+    let expanded = expand(source).filter { !$0.isWhitespace }
+    XCTAssertTrue(expanded.contains("Injecta.Node(name:\"default\",lifetime:.singleton"), expanded)
+    XCTAssertTrue(expanded.contains("dependencies:[\"default\"]"), expanded)
+  }
+
   func testAnUnannotatedConstantIsAnEntry() {
     let diagnostics = expandDiagnostics(
       """

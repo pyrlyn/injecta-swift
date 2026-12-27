@@ -14,6 +14,50 @@ let macros: [String: Macro.Type] = [
 ]
 
 final class InjectableMacroTests: XCTestCase {
+  func testAnOptionalVarIsNotANeedOfTheMemberwiseInitializer() {
+    let expanded = expand(
+      """
+      @Injectable
+      struct Screen {
+        let store: Store
+        var delegate: (any ScreenDelegate)?
+        var tracker: Tracker!
+        let title: String?
+      }
+      """
+    ).filter { !$0.isWhitespace }
+    XCTAssertTrue(expanded.contains("injectaDependencies:[String]=[\"store\",\"title\"]"), expanded)
+    XCTAssertTrue(expanded.contains("self.init(store:needs.store,title:needs.title)"), expanded)
+    XCTAssertFalse(expanded.contains("delegate:(anyScreenDelegate)?{get}"), expanded)
+  }
+
+  func testOneAnnotationForSeveralPropertiesCoversEachOfThem() {
+    let expanded = expand(
+      """
+      @Injectable
+      struct Pair {
+        let first, second: Store
+      }
+      """
+    ).filter { !$0.isWhitespace }
+    XCTAssertTrue(expanded.contains("injectaDependencies:[String]=[\"first\",\"second\"]"), expanded)
+    XCTAssertTrue(expanded.contains("varfirst:Store{get}"), expanded)
+  }
+
+  func testAKeywordLabelIsEscapedInTheNeedsProtocol() {
+    let expanded = expand(
+      """
+      @Injectable
+      struct Screen {
+        init(default: Store) {}
+      }
+      """
+    ).filter { !$0.isWhitespace }
+    XCTAssertTrue(expanded.contains("var`default`:Store{get}"), expanded)
+    XCTAssertTrue(expanded.contains("injectaDependencies:[String]=[\"default\"]"), expanded)
+    XCTAssertTrue(expanded.contains("self.init(default:needs.default)"), expanded)
+  }
+
   func testAStructUsesItsMemberwiseInitializerWithoutDefaultedProperties() {
     assertExpansion(
       """

@@ -123,13 +123,20 @@ public enum InjectableReader {
       guard let variable = member.decl.as(VariableDeclSyntax.self),
         !variable.modifiers.contains(.static)
       else { continue }
-      for binding in variable.bindings where binding.accessorBlock == nil {
-        guard let type = binding.typeAnnotation?.type,
+      for (binding, annotated) in zip(variable.bindings, variable.bindings.annotatedTypes)
+      where binding.accessorBlock == nil {
+        guard let type = annotated,
           let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier
         else { continue }
         // A defaulted `var` keeps its default in the memberwise init; a defaulted `let` is not a
         // parameter at all. Either way the container passes nothing.
         if binding.initializer != nil { continue }
+        // `var x: T?` (or `T!`) starts as `nil`, so its memberwise parameter defaults to `nil` too.
+        if variable.bindingSpecifier.tokenKind == .keyword(.var),
+          type.is(OptionalTypeSyntax.self) || type.is(ImplicitlyUnwrappedOptionalTypeSyntax.self)
+        {
+          continue
+        }
         let shape = DependencyShape.read(type)
         dependencies.append(
           Dependency(
