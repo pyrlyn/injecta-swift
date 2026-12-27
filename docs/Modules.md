@@ -159,9 +159,9 @@ containers the tests use: an app graph, a request scope and a main-actor graph.
 
 ## CI tooling
 
-- [ci/ci.cue](../ci/ci.cue): the source of the GitHub Actions workflows.
-- [scripts/ci_gen.py](../scripts/ci_gen.py) and
-  [scripts/test_ci_gen.py](../scripts/test_ci_gen.py): the generator and its unit tests.
+- [ci/cue/](../ci/cue): the source of the GitHub Actions workflows, on top of
+  [pyrlyn/ci](https://github.com/pyrlyn/ci).
+- [ci/cue/gen.sh](../ci/cue/gen.sh): fetches pyrlyn/ci at the pinned commit and generates the YAML.
 - [mise.toml](../mise.toml): pins CUE and defines the `ci:*` tasks.
 
 See [[ci|CI workflows]].

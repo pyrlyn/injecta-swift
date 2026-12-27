@@ -8,3 +8,4 @@ Benchmarks/.swiftpm/
 __pycache__/
 .obsidian/workspace*.json
 .obsidian/cache
+ci/cue/.deps/
