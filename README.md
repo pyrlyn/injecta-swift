@@ -1,3 +1,6 @@
+> [!WARNING]
+> **In development.** This project has no stable release yet.
+
 # Injecta (Swift)
 
 Compile-time dependency injection for Swift 6. You declare a container with `@Container` and
