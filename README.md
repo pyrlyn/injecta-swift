@@ -1,11 +1,4 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo.svg" alt="injecta-swift logo" width="96" height="96">
-  </picture>
-</p>
-
-# Injecta (Swift)
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> Injecta (Swift)</h1>
 
 Compile-time dependency injection for Swift 6. You declare a container with `@Container` and
 mark the types it builds `@Injectable`. The macros then write the wiring as ordinary initializer
