@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="injecta-swift logo" width="96" height="96">
+  </picture>
+</p>
+
 # Injecta (Swift)
 
 Compile-time dependency injection for Swift 6. You declare a container with `@Container` and
