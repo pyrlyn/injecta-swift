@@ -12,6 +12,7 @@ repository root is the vault, and every note is listed here.
 
 ## Start here
 
+- [[Status|Installation and release status]]: SwiftPM and CocoaPods integration from GitHub source.
 - [[Overview]]: what Injecta is, who it is for, and what works today.
 - [README](../README.md): installation, the comparison with other frameworks and the measured
   benchmark results.

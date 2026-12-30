@@ -15,6 +15,37 @@ Swift 6.2 and 6.3 are checked separately by the manually triggered Older Swift c
 workflow. The manifest floor alone does not establish that those toolchains can build the package.
 Deployment targets: macOS 15, iOS 18, tvOS 18, watchOS 11 or visionOS 2.
 
+## Installation
+
+The available integration is source-based, directly from [GitHub](https://github.com/pyrlyn/injecta-swift).
+There is no tagged release yet; `main` is an experimental, moving branch. Pin a reviewed commit for
+reproducible builds. See also the [installation status](docs/Status.md).
+
+Swift Package Manager:
+
+```swift
+dependencies: [
+  .package(url: "https://github.com/pyrlyn/injecta-swift.git", branch: "main")
+],
+targets: [
+  .target(
+    name: "App",
+    dependencies: [.product(name: "Injecta", package: "injecta-swift")],
+    plugins: [.plugin(name: "InjectaCheckPlugin", package: "injecta-swift")]
+  )
+]
+```
+
+CocoaPods (the pod is `InjectaSwift`, the module is `Injecta`; it is not on the CocoaPods trunk):
+
+```ruby
+pod 'InjectaSwift', :git => 'https://github.com/pyrlyn/injecta-swift.git', :branch => 'main'
+```
+
+The pod builds its macros from source with SwiftPM during the first build, so that build needs
+network access. CocoaPods has no build-tool plugins: [GUIDE.md](GUIDE.md) ("CocoaPods") shows the
+script phase that replaces `InjectaCheckPlugin`.
+
 ```swift
 import Injecta
 
@@ -43,33 +74,6 @@ let repo = graph.repo                                        // UserRepo(db: gra
 // Tests and previews: replace any entry, no global state.
 let test = AppGraph(config: .test, overrides: .init(logger: SilentLogger()))
 ```
-
-## Installation
-
-Swift Package Manager:
-
-```swift
-dependencies: [
-  .package(url: "https://github.com/pyrlyn/injecta-swift.git", branch: "main")
-],
-targets: [
-  .target(
-    name: "App",
-    dependencies: [.product(name: "Injecta", package: "injecta-swift")],
-    plugins: [.plugin(name: "InjectaCheckPlugin", package: "injecta-swift")]
-  )
-]
-```
-
-CocoaPods (the pod is `InjectaSwift`, the module is `Injecta`; it is not on the CocoaPods trunk):
-
-```ruby
-pod 'InjectaSwift', :git => 'https://github.com/pyrlyn/injecta-swift.git', :branch => 'main'
-```
-
-The pod builds its macros from source with SwiftPM during the first build, so that build needs
-network access. CocoaPods has no build-tool plugins: [GUIDE.md](GUIDE.md) ("CocoaPods") shows the
-script phase that replaces `InjectaCheckPlugin`.
 
 ## Why
 
