@@ -33,6 +33,7 @@ repository root is the vault, and every note is listed here.
 
 - [[Build]]: toolchain, build, test, benchmarks and what CI runs.
 - [[ci|CI workflows]]: how the GitHub Actions workflows are generated from CUE.
+- [[2026-12-27-review-notes|Review notes (Dec 27)]]: remarks from the third code review.
 - [toolchain.md](../toolchain.md): the pinned tools and packages.
 
 ## Plans
