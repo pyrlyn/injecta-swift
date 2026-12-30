@@ -2,7 +2,7 @@
 # The Swift toolchain itself comes from Xcode 27 (macOS) or the swift:6.4.4-noble image (Linux); see toolchain.md.
 
 [tools]
-cue = "0.18.0" # the CI workflows are generated from ci/cue
+cue = "0.18.1" # the CI workflows are generated from ci/cue
 
 [tasks."ci:gen"]
 description = "Regenerate .github/workflows/*.yml from ci/cue"
