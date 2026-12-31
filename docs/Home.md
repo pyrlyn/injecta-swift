@@ -39,6 +39,7 @@ repository root is the vault, and every note is listed here.
 
 ## Plans
 
+- [[remaining-work|Remaining work]]: what is left before and after a first release, in order.
 - [plan.md](../plan.md): open tasks.
 - [todo.md](../todo.md) and [done.md](../done.md): the task lists.
 - [roadmap.md](../roadmap.md) and [ideas.md](../ideas.md).
